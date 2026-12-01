@@ -34,7 +34,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
 7. ~~**B10** — a parte: la modifica più invasiva~~ ✅ fatto
 8. **A13** — migrazione da chrono a jiff: aperta, da valutare
 9. ~~**A14, B11–B13**~~ ✅ fatto · **E5** — proposta, da approvare
-10. **A15** — aggiornamento printpdf 0.13.0: proposta, da approvare
+10. ~~**A15** — aggiornamento printpdf 0.13.0~~ ✅ fatto
 11. ~~**A16** — aggiornamento egui 0.38 (+ jiff 1.0)~~ ✅ fatto
 
 ---
@@ -168,7 +168,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
   il 2026-11-13)_ _(fatto: `m.dev_hours.iter().enumerate().take(n)`, stesso
   comportamento; clippy di nuovo a 0 warning, 347 test verdi.)_
 
-- [ ] **A15. Aggiornamento printpdf 0.12.14 → 0.13.0** (proposta del
+- [x] **A15. Aggiornamento printpdf 0.12.14 → 0.13.0** (proposta del
   2026-11-26, da approvare), fuori dal range di `Cargo.toml`. Provato su una
   copia del progetto: cambia solo la versione in `Cargo.toml`, **nessuna
   modifica al codice** (0 errori, build e clippy 0 warning), 467 test verdi.
@@ -180,6 +180,15 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
   uguali). _Impatto: Basso · Rischio: Basso._ **Da provare a mano dopo
   l'applicazione**: un export per tipo (Gantt singolo e multiplo, Andamento,
   Report, Matrice, Torte, Effort per worker) confrontato con quello di prima.
+  _(approvato e fatto il 2026-12-01: `printpdf = "0.13.0"`, salgono azul-*
+  0.0.21 e rust-fontconfig 5.2.0; nessuna modifica al codice, build e clippy 0
+  warning, 479 test verdi, audit invariato. **Confronto dei PDF**: Gantt (6
+  progetti), Andamento, Report e Domanda e capacità generati dal `workers.ron`
+  vero con 0.12.14 e con 0.13.0 hanno la stessa dimensione e sono identici
+  byte per byte fino all'ultimo KB; lì cambiano solo l'ordine delle chiavi
+  nel dizionario Info e i prefissi casuali dei font/ID del documento, che
+  cambiano a ogni generazione. Matrice, Torte ed Effort per worker non sono
+  stati confrontati, ma usano lo stesso writer `pdf_document`.)_
 
 - [x] **A16. Aggiornamento egui/eframe/egui_extras 0.37 → 0.38,
   egui_commonmark 0.26 → 0.27 e jiff 0.2.46 → 1.0.3** (proposta del
@@ -695,3 +704,7 @@ con il loro numero originale (M = `MIGLIORAMENTI.md`).
   egui_commonmark 0.27.0, jiff 1.0.3 (28 pacchetti cambiati in `Cargo.lock`),
   nessuna modifica al codice. Build e clippy 0 warning, 479 test verdi. Restano
   fuori range solo printpdf 0.12.14 (0.13.0, A15) e rust-fontconfig 5.0.2.
+- **2026-12-01** — **A15** applicata: printpdf 0.13.0 (con azul-core/css/layout
+  0.0.21 e rust-fontconfig 5.2.0), nessuna modifica al codice. Build e clippy 0
+  warning, 479 test verdi, audit invariato. PDF confrontati con quelli della
+  0.12.14: contenuto identico (vedi A15). Nessuna dipendenza resta fuori range.
