@@ -259,7 +259,7 @@ To keep header, grid and footer perfectly aligned (they share horizontal scroll)
 ### egui API conventions
 
 The build **and `cargo clippy --all-targets`** have **zero warnings**: keep it that
-way, and don't reintroduce deprecated egui 0.37 APIs. Functions with many parameters
+way, and don't reintroduce deprecated egui APIs (now 0.38). Functions with many parameters
 use `#[allow(clippy::too_many_arguments)]` (project convention). The repo is **not**
 `rustfmt`-formatted: don't run a global `cargo fmt`; to format only touched code use
 `rustfmt +nightly --unstable-features --file-lines` with absolute paths, covering the
@@ -272,7 +272,10 @@ toolbar uses `egui::MenuBar::new().ui(…)`; a non-scrollable synced `ScrollArea
 `.scroll_source(ScrollSource::NONE)`; `ctx.content_rect()`, `Button::selectable`,
 `ui.scope_builder`.
 
-**egui 0.37 specifics** (upgraded from 0.34, item A8 of `REVISIONE_CODICE.md`):
+**egui 0.37 specifics** (upgraded from 0.34, item A8 of `REVISIONE_CODICE.md`; now on
+**egui 0.38** + **jiff 1.0**, item A16 — version bump only, no code change, everything
+below still holds; `egui_extras` 0.38's date-picker needs jiff 1.0, so the two move
+together):
 - Ids: `egui::Id::unique(…)` (what `Id::new` was) for absolute ids
   (`ui.interact`, `Window::id`, `Area::new`); `ui.scope_id()` (was `ui.id()`) as
   parent for `.with(…)`. A generic "salt" parameter must be `impl Hash + Debug`.

@@ -35,6 +35,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
 8. **A13** — migrazione da chrono a jiff: aperta, da valutare
 9. ~~**A14, B11–B13**~~ ✅ fatto · **E5** — proposta, da approvare
 10. **A15** — aggiornamento printpdf 0.13.0: proposta, da approvare
+11. ~~**A16** — aggiornamento egui 0.38 (+ jiff 1.0)~~ ✅ fatto
 
 ---
 
@@ -180,6 +181,28 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
   l'applicazione**: un export per tipo (Gantt singolo e multiplo, Andamento,
   Report, Matrice, Torte, Effort per worker) confrontato con quello di prima.
 
+- [x] **A16. Aggiornamento egui/eframe/egui_extras 0.37 → 0.38,
+  egui_commonmark 0.26 → 0.27 e jiff 0.2.46 → 1.0.3** (proposta del
+  2026-12-01, da approvare), fuori dal range di `Cargo.toml`. Vanno insieme:
+  `egui_extras` 0.38 usa **jiff 1.0** per il date-picker, quindi con la sola
+  egui la build dà 9 errori di tipo (date jiff 0.2 ≠ 1.0 in
+  `date_utils::picker`); alzando anche jiff tutto torna. Provato su una copia
+  del progetto: cambiano **solo le versioni in `Cargo.toml`**, nessuna
+  modifica al codice, build e clippy 0 warning, 479 test verdi. `cargo audit`:
+  nessuna vulnerabilità, gli stessi 6 avvisi «non più mantenuto». Richiede
+  Rust ≥ 1.95 (qui 1.100). Toglie anche il **vincolo di A13** (la migrazione
+  da chrono si potrebbe fare direttamente su jiff 1.0). _Impatto: Medio
+  (resta sull'egui corrente) · Rischio: Medio_: i test coprono la logica e
+  il disegno, non come si comporta davvero la finestra. **Da provare a mano
+  dopo l'applicazione**: scroll col trascinamento (tasto destro) in griglia
+  e nelle viste, menù e sottomenù della barra, finestre separate (Saturazione,
+  Matrice, Torte, Effort per worker, Domanda e capacità), date picker, manuale
+  in Aiuto, tema chiaro/scuro; su Windows la fluidità dello scroll (GPU, vedi
+  `prefer_low_power_gpu`). _(approvato e fatto il 2026-12-01: in
+  `Cargo.toml` eframe/egui/egui_extras 0.38.0, egui_commonmark 0.27.0, jiff
+  1.0.3; nessuna modifica al codice, build e clippy 0 warning, 479 test verdi.
+  Restano le prove a mano elencate sopra.)_
+
 - [ ] **A13. Migrazione da `chrono` a `jiff`** (da valutare, non approvata).
   `cargo audit` del 2026-11-17 segnala **chrono 0.4.45 «non più mantenuto»**
   (RUSTSEC-2026-0543, del 2026-09-14, nessuna versione che lo risolva). Per ora
@@ -205,9 +228,9 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
   data delle etichette, dei nomi file e degli export (`%y-%m-%d`, `%m/%d/%Y`,
   `%b %d`) devono uscire uguali — jiff usa `strftime` con quasi le stesse
   direttive, da verificare una per una.
-  **Vincolo**: jiff 1.0 è uscito ma `egui_extras` 0.37 usa jiff 0.2; la
-  migrazione si fa sulla 0.2 (quella che il progetto ha già), o si aspetta
-  l'egui che passa alla 1.0 per fare tutto in una volta.
+  **Vincolo** (superato): con egui 0.37 jiff era fermo alla 0.2; da A16
+  (2026-12-01) il progetto usa jiff 1.0.3, quindi la migrazione si fa
+  direttamente sulla 1.0.
   **Modo proposto**: prima `dates.rs` dietro le stesse funzioni (il resto del
   codice non se ne accorge), test verdi; poi i chiamanti un file alla volta;
   infine via chrono da `Cargo.toml`. Da provare a mano: date in griglia,
@@ -659,3 +682,16 @@ con il loro numero originale (M = `MIGLIORAMENTI.md`).
   rust-fontconfig 5.2.0) e aggiunta **A15**, da approvare. Nessuna
   vulnerabilità, gli stessi 6 avvisi. jiff resta 0.2.46 (1.0.3, A13). Build e
   clippy 0 warning, 467 test verdi.
+- **2026-12-01** — `cargo update`: ahash 0.8.15, arrayvec 0.7.9, cc 1.12.0,
+  find-msvc-tools 0.1.16, sha2 0.11.3, webbrowser 1.2.8,
+  yeslogic-fontconfig-sys 6.0.2, zune-core 0.5.4 (tutte indirette);
+  `Cargo.toml` invariato. Uscita **egui 0.38** (con eframe/egui_extras 0.38,
+  egui_commonmark 0.27), fuori range: richiede jiff 1.0; provata su una copia
+  (nessuna modifica al codice, 479 test verdi) e aggiunta **A16**, da
+  approvare. Restano indietro anche printpdf 0.12.14 (0.13.0, A15) e
+  rust-fontconfig 5.0.2 (5.2.0, sbloccata da A15). Nessuna vulnerabilità, gli
+  stessi 6 avvisi. Build e clippy 0 warning, 479 test verdi.
+- **2026-12-01** — **A16** applicata: egui/eframe/egui_extras 0.38.0,
+  egui_commonmark 0.27.0, jiff 1.0.3 (28 pacchetti cambiati in `Cargo.lock`),
+  nessuna modifica al codice. Build e clippy 0 warning, 479 test verdi. Restano
+  fuori range solo printpdf 0.12.14 (0.13.0, A15) e rust-fontconfig 5.0.2.
