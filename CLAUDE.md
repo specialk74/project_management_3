@@ -97,6 +97,7 @@ references; the UI lives entirely in the `src/ui/` module.
 - `src/ui_style.rs` — sizes, fonts, colors, theme (light/dark) and B/W mode, `cumulative_color`.
 - `src/pdf_export.rs` — PDF Gantt export (`build_pdf`, `build_pdf_project`).
 - `src/effort_csv.rs` — CSV export of the effort matrix (File ▸ Esporta CSV…).
+- `src/powerbi.rs` — fixed-name CSVs for Power BI rewritten on every save (File menu checkbox).
 - `src/rules.rs` — automation rules (milestones placed relative to an anchor), see
   «Automation rules» below; window in `src/ui/rules.rs`; text export/import in
   `src/rules_text.rs`.
@@ -312,7 +313,22 @@ together):
 
 ### Toolbar menus (in `toolbar`)
 
-- **File**: Salva (`Cmd/Ctrl+S`), Apri…, Esporta… (PDF Gantt), Andamento… (PDF trend % nel tempo), Minuta… (esporta note progetti in Markdown), Report… (PDF riepilogo progetti), Esporta CSV… (matrice effort), Esci.
+- **File**: Salva (`Cmd/Ctrl+S`), Apri…, Esporta… (PDF Gantt), Andamento… (PDF trend % nel tempo), Minuta… (esporta note progetti in Markdown), Report… (PDF riepilogo progetti), Esporta CSV… (matrice effort), **Esporta per Power BI a ogni salvataggio** (checkbox), Esci.
+  - **Power BI** (MIGLIORAMENTI #61, `src/powerbi.rs`): `App.powerbi_export: bool`
+    (`#[serde(default = "default_true", skip_serializing_if = "is_true")]`, on by
+    default, compared in `undo_diff`) → checkbox → `Action::SetPowerBiExport(on)`
+    (mark_changed; turning it on exports at once). `PjmApp::save_to_disk` and the
+    exit save call `export_powerbi()` → `powerbi::export(app, current_file)`:
+    `build_files(app, now)` = the view CSVs with **fixed names** (`FILES`) and fixed
+    rules — period = whole grid (`start_week` → `end_week + 6`), no window filters,
+    every status (demand: Active + OnHold), `matrix_candidates` workers — written to
+    `folder_for(file)` = `<dir>/<stem>_powerbi` by `write_if_changed` (skip when
+    identical, tmp + rename). Errors ⇒ `toast_warn` (the `.ron` save already
+    succeeded). The «Esporta CSV…» buttons keep `dated_file_name`. `*_powerbi/` is
+    in `.gitignore`. ~25 ms in release on the real file. Tests
+    `export_writes_every_file_with_a_fixed_name_and_only_when_it_changes`,
+    `powerbi_export_defaults_on_and_is_written_only_when_off`,
+    `powerbi_export_menu_item_is_on_by_default_and_toggles`.
   - **Minuta** (`minuta_window` + `build_minuta` in `export.rs`, stato `MinutaState`):
     note settimanali di progetto, più recenti prima. La spunta **«Includi le note dei
     worker»** (`MinutaState.worker_notes` → `Action::GenerateMinuta.worker_notes`,

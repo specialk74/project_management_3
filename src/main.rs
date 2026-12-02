@@ -8,6 +8,7 @@ mod view_csv;
 mod git_autosync;
 mod milestones;
 mod pdf_export;
+mod powerbi;
 mod priorities;
 mod project_diff;
 mod project_utils;

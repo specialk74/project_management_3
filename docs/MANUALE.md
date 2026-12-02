@@ -384,6 +384,34 @@ restano dentro la finestra principale.
   **Domanda e capacità** (menù Vista) hanno un pulsante **Esporta CSV…** che esporta i dati della
   vista, con i suoi filtri (vedi le rispettive sezioni). Il formato del file è
   lo stesso.
+- **Esporta per Power BI a ogni salvataggio** — spunta, **accesa di default**.
+  A ogni salvataggio (Salva, salvataggio automatico, uscita) il programma
+  riscrive i CSV delle viste nella cartella **`<nome del file>_powerbi`**
+  accanto al file dati (per `workers.ron`: `workers_powerbi`), **sempre con lo
+  stesso nome**: in Power BI li colleghi una volta sola (*Recupera dati ▸
+  Testo/CSV*, oppure *Cartella*) e poi basta **Aggiorna**. Se la cartella è su
+  OneDrive o SharePoint, il report pubblicato si aggiorna da solo. Il percorso
+  esatto compare passando il mouse sulla voce. I file:
+
+  | File | Contenuto (come «Esporta CSV…» della vista) |
+  |---|---|
+  | `effort.csv` | una riga per cella: progetto × dev × worker × settimana |
+  | `matrice.csv` | Matrice progetti/worker |
+  | `torte_ore.csv`, `torte_capacita.csv` | Torte: ore per worker, dev e progetto; capacità e ore libere |
+  | `effort_per_worker.csv` | Effort per worker, settimana per settimana |
+  | `saturazione.csv`, `saturazione_mesi.csv` | Saturazione per settimana e per mese |
+  | `domanda.csv`, `domanda_capacita.csv` | Domanda e capacità per dev e mese |
+
+  Le regole sono fisse e **non** seguono i filtri delle finestre: periodo =
+  tutta la griglia; progetti di **ogni stato** (lo stato è una colonna, lo
+  filtri in Power BI), tranne la domanda, che conta solo attivi e on-hold come
+  la finestra; worker = quelli con «Elenchi». In Power BI indica il separatore
+  **punto e virgola** e le impostazioni locali **italiane** (virgola decimale).
+  Un file viene riscritto solo se il contenuto è cambiato. Se non si può
+  scrivere (per esempio è aperto in Excel) compare un avviso, ma il salvataggio
+  del file dati è comunque riuscito. Riaccendendo la spunta i CSV vengono
+  scritti subito. La scelta è salvata nel file dati. «Esporta CSV…» resta
+  com'è, con il nome che contiene la data.
 - **Esci** — chiude il programma. Se ci sono modifiche non salvate, chiede
   conferma (Salva ed esci / Esci senza salvare / Annulla).
 

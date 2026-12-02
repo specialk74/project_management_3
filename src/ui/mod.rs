@@ -2238,6 +2238,8 @@ pub(crate) enum Action {
         to: i32,
     },
     ExportSaturationCsv,
+    /// File ▸ «Esporta per Power BI a ogni salvataggio».
+    SetPowerBiExport(bool),
     GenerateMinuta {
         projects: Vec<ProjectId>,
         only_current: bool,
@@ -2925,6 +2927,7 @@ impl PjmApp {
                 // In uscita il push è bloccante: il thread di background verrebbe
                 // ucciso dalla chiusura del processo prima di completare.
                 crate::git_autosync::commit_and_push_blocking(&self.ui.current_file);
+                self.export_powerbi();
                 self.ui.changed = false;
                 self.ui.show_exit_confirm = false;
                 self.ui.allow_close = true;
@@ -3110,7 +3113,21 @@ impl PjmApp {
             return false;
         }
         crate::git_autosync::commit_and_push(&self.ui.current_file);
+        self.export_powerbi();
         true
+    }
+
+    /// Se attivo (File ▸ «Esporta per Power BI a ogni salvataggio»), riscrive
+    /// i CSV per Power BI accanto al file (vedi `powerbi.rs`). Un errore (file
+    /// aperto in Excel, cartella non scrivibile…) è solo un avviso: il
+    /// salvataggio del `.ron` è già riuscito.
+    fn export_powerbi(&mut self) {
+        if !self.app.powerbi_export {
+            return;
+        }
+        if let Err(e) = crate::powerbi::export(&self.app, &self.ui.current_file) {
+            self.ui.toast_warn(e);
+        }
     }
 
     /// Travasa in notifiche gli errori prodotti dai thread di background (per ora
@@ -4322,6 +4339,22 @@ impl PjmApp {
                     self.ui.this_week,
                 );
                 self.save_view_csv("saturazione", csv, n);
+            }
+            Action::SetPowerBiExport(on) => {
+                if self.app.powerbi_export != on {
+                    self.app.powerbi_export = on;
+                    self.mark_changed();
+                    if on {
+                        // Subito, senza aspettare il prossimo salvataggio.
+                        match crate::powerbi::export(&self.app, &self.ui.current_file) {
+                            Ok(_) => self.ui.toast_ok(format!(
+                                "CSV per Power BI in {}",
+                                crate::powerbi::folder_for(&self.ui.current_file).display()
+                            )),
+                            Err(e) => self.ui.toast_warn(e),
+                        }
+                    }
+                }
             }
             Action::ExportEffortCsv { projects, opts } => {
                 let (csv, rows) = crate::effort_csv::build_effort_csv(&self.app, &projects, opts);

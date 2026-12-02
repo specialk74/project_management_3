@@ -111,7 +111,8 @@ pub fn changes(before: &App, after: &App) -> Changes {
         && before.rules == after.rules
         && before.month_colors == after.month_colors
         && before.month_tint_pct == after.month_tint_pct
-        && before.corner_pct == after.corner_pct;
+        && before.corner_pct == after.corner_pct
+        && before.powerbi_export == after.powerbi_export;
     out.other = out.other || !same;
     out
 }

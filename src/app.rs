@@ -56,6 +56,14 @@ pub fn check_new_name(
     Ok(())
 }
 
+fn default_true() -> bool {
+    true
+}
+
+fn is_true(b: &bool) -> bool {
+    *b
+}
+
 pub fn default_corner_pct() -> i32 {
     crate::pdf_export::CORNER_PCT_DEFAULT
 }
@@ -96,6 +104,10 @@ pub struct App {
     /// limiti e segnalati da `validate`.
     #[serde(default = "default_corner_pct")]
     pub corner_pct: i32,
+    /// File ▸ «Esporta per Power BI a ogni salvataggio» (vedi `powerbi.rs`).
+    /// Acceso di default: nel file compare solo `powerbi_export: false`.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub powerbi_export: bool,
     #[serde(skip)]
     pub end_week: WeekId,
     #[serde(skip)]
@@ -130,6 +142,7 @@ impl App {
             month_colors: default_month_colors(),
             month_tint_pct: default_month_tint_pct(),
             corner_pct: default_corner_pct(),
+            powerbi_export: true,
             end_week: WeekId(end as usize),
             n_week: WeekId(n_week as usize),
             workers: Workers::new(),
@@ -911,6 +924,21 @@ mod tests {
         let app = App::from_ron_str(&ron).expect("il RON deve caricarsi");
         assert_eq!(app.month_tint_pct, 85);
         assert!(app.validate().is_empty());
+    }
+
+    /// L'export per Power BI è acceso di default e nel file compare solo
+    /// quando è spento; i file vecchi (senza il campo) lo hanno acceso.
+    #[test]
+    fn powerbi_export_defaults_on_and_is_written_only_when_off() {
+        let mut app = App::new();
+        assert!(app.powerbi_export);
+        let ron = app.to_ron_string();
+        assert!(!ron.contains("powerbi_export"), "acceso: non scritto");
+        assert!(App::from_ron_str(&ron).unwrap().powerbi_export, "file senza campo: acceso");
+        app.powerbi_export = false;
+        let ron = app.to_ron_string();
+        assert!(ron.contains("powerbi_export: false"));
+        assert!(!App::from_ron_str(&ron).unwrap().powerbi_export);
     }
 
     /// La smussatura degli angoli dell'export vive nel file: scritta sempre,

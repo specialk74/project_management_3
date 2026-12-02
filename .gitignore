@@ -1,4 +1,6 @@
 /target
 *.ron
 .DS_Store
+*.bak**_powerbi/
+workers_powerbi/
 *.bak*

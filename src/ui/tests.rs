@@ -6519,3 +6519,55 @@ fn fill_windows_keep_the_buttons_on_screen_with_many_workers() {
         }
     }
 }
+
+/// File ▸ «Esporta per Power BI a ogni salvataggio»: spunta accesa di
+/// default; un click vero la spegne con un'azione, che il gestore applica al
+/// file (riaccesa, scrive subito i CSV accanto al file dati).
+#[test]
+fn powerbi_export_menu_item_is_on_by_default_and_toggles() {
+    let ctx = egui::Context::default();
+    let input = egui::RawInput { screen_rect: Some(screen(900.0, 700.0)), ..Default::default() };
+    let app = App::new();
+    assert!(app.powerbi_export, "acceso di default");
+    let mut state = UiState::default();
+    let mut pending: Vec<Vec<egui::Event>> = Vec::new();
+    let mut sent = Vec::new();
+    for step in 0..16 {
+        let mut inp = input.clone();
+        if !pending.is_empty() {
+            inp.events = pending.remove(0);
+        }
+        let mut actions = Vec::new();
+        let out = ctx.run_ui_test(inp, |ui| {
+            egui::Panel::top("t").show(ui, |ui| toolbar(ui, &app, &mut state, &mut actions));
+        });
+        sent.extend(actions);
+        match step {
+            0 => queue_click(&mut pending, text_pos(&out, "File").expect("menù File")),
+            6 => {
+                let p = text_pos(&out, "Esporta per Power BI a ogni salvataggio")
+                    .expect("la voce è nel menù File");
+                queue_click(&mut pending, p);
+            }
+            _ => {}
+        }
+    }
+    assert!(
+        matches!(sent.as_slice(), [Action::SetPowerBiExport(false)]),
+        "{} azioni",
+        sent.len()
+    );
+
+    let dir = std::env::temp_dir().join(format!("pjm_powerbi_toggle_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut pjm = PjmApp { app: App::new(), ui: UiState::default() };
+    pjm.ui.current_file = dir.join("piano.ron").to_string_lossy().into_owned();
+    pjm.apply(Action::SetPowerBiExport(false));
+    assert!(!pjm.app.powerbi_export && pjm.ui.changed);
+    assert!(!dir.join("piano_powerbi").exists(), "spento: nessun CSV");
+    pjm.apply(Action::SetPowerBiExport(true));
+    assert!(pjm.app.powerbi_export);
+    assert!(dir.join("piano_powerbi").join("effort.csv").exists(), "riacceso: CSV scritti subito");
+    let _ = std::fs::remove_dir_all(&dir);
+}

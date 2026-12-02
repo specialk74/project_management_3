@@ -121,6 +121,20 @@ pub(crate) fn toolbar(
                 });
                 ui.close_kind(egui::UiKind::Menu);
             }
+            let mut powerbi = app.powerbi_export;
+            if ui
+                .checkbox(&mut powerbi, "Esporta per Power BI a ogni salvataggio")
+                .on_hover_text(format!(
+                    "A ogni salvataggio riscrive i CSV delle viste (effort, matrice, torte, \
+                     effort per worker, saturazione, domanda e capacità), sempre con lo \
+                     stesso nome, nella cartella:\n{}\nPeriodo: tutta la griglia; nessun \
+                     filtro delle finestre.",
+                    crate::powerbi::folder_for(&state.current_file).display()
+                ))
+                .changed()
+            {
+                actions.push(Action::SetPowerBiExport(powerbi));
+            }
             ui.separator();
             if ui.button("Esci").clicked() {
                 // Richiede la chiusura: se ci sono modifiche non salvate,
