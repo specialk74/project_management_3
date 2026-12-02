@@ -708,3 +708,7 @@ con il loro numero originale (M = `MIGLIORAMENTI.md`).
   0.0.21 e rust-fontconfig 5.2.0), nessuna modifica al codice. Build e clippy 0
   warning, 479 test verdi, audit invariato. PDF confrontati con quelli della
   0.12.14: contenuto identico (vedi A15). Nessuna dipendenza resta fuori range.
+- **2026-12-02** — `cargo update`: jiff 1.1.0 (minimo in `Cargo.toml`
+  allineato da 1.0.3), pin-project-lite 0.2.19. Nessuna dipendenza fuori range.
+  Nessuna vulnerabilità, gli stessi 6 avvisi. Build e clippy 0 warning, 479
+  test verdi.

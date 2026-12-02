@@ -1,6 +1,6 @@
 [package]
 name = "project_management_app_2"
-version = "0.35.0"
+version = "0.36.0"
 edition = "2024"
 
 [dependencies]
@@ -15,7 +15,7 @@ eframe = "0.38.0"
 # icone dell'interfaccia (ℹ ⚠ ⛔ ✔ ⚑ ⚡ ⌘ 🔎 🗑).
 egui = { version = "0.38.0", features = ["monochrome_emoji_fonts"] }
 egui_extras = { version = "0.38.0", features = ["datepicker"] }
-jiff = "1.0.3"
+jiff = "1.1.0"
 printpdf = "0.13.0"
 # Già presente fra le dipendenze di egui (stessa versione): serve per misurare
 # la larghezza vera dei testi nel PDF della matrice (celle strette).
