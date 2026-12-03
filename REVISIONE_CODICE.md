@@ -20,7 +20,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
 | Righe Rust | ~28.000 | ~48.000 |
 | Warning `cargo build` | 82 | **0** |
 | Warning `cargo clippy` | ~135 | **0** (anche sui test) |
-| Test | 275 verdi | 483 verdi |
+| Test | 275 verdi | 484 verdi |
 
 ## Ordine consigliato
 
@@ -712,3 +712,8 @@ con il loro numero originale (M = `MIGLIORAMENTI.md`).
   allineato da 1.0.3), pin-project-lite 0.2.19. Nessuna dipendenza fuori range.
   Nessuna vulnerabilità, gli stessi 6 avvisi. Build e clippy 0 warning, 479
   test verdi.
+- **2026-12-03** — `cargo update`: android_system_properties 0.1.7,
+  futures-lite 2.7.0, os_pipe 1.2.4, parlance 0.1.2, rust-fontconfig 5.3.0,
+  xcursor 0.3.12, aggiunte windows-link/windows-sys 0.101.0 (tutte indirette);
+  `Cargo.toml` invariato, nessuna dipendenza fuori range. Nessuna
+  vulnerabilità, gli stessi 6 avvisi. Build e clippy 0 warning, 483 test verdi.

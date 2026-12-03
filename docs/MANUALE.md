@@ -412,6 +412,23 @@ restano dentro la finestra principale.
   del file dati è comunque riuscito. Riaccendendo la spunta i CSV vengono
   scritti subito. La scelta è salvata nel file dati. «Esporta CSV…» resta
   com'è, con il nome che contiene la data.
+
+  **Il modello per Power BI Desktop.** Nella stessa cartella il programma crea
+  anche un **progetto Power BI** con il nome del file dati (`workers.pbip`, più
+  le cartelle `workers.SemanticModel` e `workers.Report`): un modello con una
+  tabella per ogni CSV (*Effort*, *Matrice*, *Torte ore*, …), le colonne già con
+  il tipo giusto (date, numeri con la virgola, testo) e un report con una pagina
+  vuota su cui costruire i grafici. Per usarlo:
+  1. apri `workers.pbip` con Power BI Desktop (Windows);
+  2. premi **Aggiorna** per caricare i dati la prima volta;
+  3. costruisci il report e salva: Power BI salva nello stesso progetto.
+
+  Ogni file del modello viene creato **solo se non esiste**: quello che salvi
+  da Power BI non viene mai sovrascritto, e un file cancellato viene ricreato al
+  salvataggio successivo (per ripartire da zero cancella l'intero progetto). La
+  cartella dei CSV è il parametro **CartellaCsv**, scritto con il percorso
+  completo al momento della creazione. Se la cartella si sposta (o la apri da
+  un altro PC) cambialo in Power BI con *Trasforma dati ▸ Modifica parametri*.
 - **Esci** — chiude il programma. Se ci sono modifiche non salvate, chiede
   conferma (Salva ed esci / Esci senza salvare / Annulla).
 

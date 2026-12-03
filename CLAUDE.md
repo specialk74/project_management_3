@@ -324,11 +324,24 @@ together):
     every status (demand: Active + OnHold), `matrix_candidates` workers — written to
     `folder_for(file)` = `<dir>/<stem>_powerbi` by `write_if_changed` (skip when
     identical, tmp + rename). Errors ⇒ `toast_warn` (the `.ron` save already
-    succeeded). The «Esporta CSV…» buttons keep `dated_file_name`. `*_powerbi/` is
+    succeeded). The «Esporta CSV…» buttons keep `dated_file_name`.
+    **Model**: `export` also calls `write_model(dir, model_name(file))`, which
+    creates only the **missing** files of a Power BI Desktop project
+    (`model_files`): `<stem>.pbip`, `<stem>.Report/definition.pbir` (version
+    1.0, `byPath` `../<stem>.SemanticModel`) + a legacy empty `report.json`,
+    `<stem>.SemanticModel/definition.pbism` (version 1.0 = `model.bim`) and
+    `model.bim` (`model_bim`: one import table per `TABLES` entry — file, table
+    name, CSV header —, column types from `column_type`, M partition from
+    `table_query` = `Csv.Document(File.Contents(CartellaCsv & file), ";",
+    65001)` + `PromoteHeaders` + `TransformColumnTypes(…, "it-IT")`, and the
+    `CartellaCsv` text parameter = absolute folder with a trailing separator).
+    JSON is written by hand (`json_str`, `m_str`; no serde_json). Never
+    overwritten: Desktop owns it after the first save. Not tested in Power BI
+    Desktop (Windows only). `*_powerbi/` is
     in `.gitignore`. ~25 ms in release on the real file. Tests
     `export_writes_every_file_with_a_fixed_name_and_only_when_it_changes`,
     `powerbi_export_defaults_on_and_is_written_only_when_off`,
-    `powerbi_export_menu_item_is_on_by_default_and_toggles`.
+    `powerbi_export_menu_item_is_on_by_default_and_toggles`, `columns_get_their_power_bi_type`.
   - **Minuta** (`minuta_window` + `build_minuta` in `export.rs`, stato `MinutaState`):
     note settimanali di progetto, più recenti prima. La spunta **«Includi le note dei
     worker»** (`MinutaState.worker_notes` → `Action::GenerateMinuta.worker_notes`,
