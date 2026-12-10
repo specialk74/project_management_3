@@ -3323,6 +3323,7 @@ dependencies = [
  "rfd",
  "ron",
  "serde",
+ "serde_json",
  "ttf-parser",
 ]
 

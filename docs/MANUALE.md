@@ -417,15 +417,41 @@ restano dentro la finestra principale.
   anche un **progetto Power BI** con il nome del file dati (`workers.pbip`, più
   le cartelle `workers.SemanticModel` e `workers.Report`): un modello con una
   tabella per ogni CSV (*Effort*, *Matrice*, *Torte ore*, …), le colonne già con
-  il tipo giusto (date, numeri con la virgola, testo) e un report con una pagina
-  vuota su cui costruire i grafici. Per usarlo:
-  1. apri `workers.pbip` con Power BI Desktop (Windows);
-  2. premi **Aggiorna** per caricare i dati la prima volta;
-  3. costruisci il report e salva: Power BI salva nello stesso progetto.
+  il tipo giusto (date, numeri con la virgola, testo), alcune **misure** e un
+  **report già pronto**, con una pagina per vista:
 
-  Ogni file del modello viene creato **solo se non esiste**: quello che salvi
-  da Power BI non viene mai sovrascritto, e un file cancellato viene ricreato al
-  salvataggio successivo (per ripartire da zero cancella l'intero progetto). La
+  | Pagina | Tabella | Cosa mostra |
+  |---|---|---|
+  | Matrice | Matrice | categoria → progetto → dev per worker: ore e % del worker; sotto, ore per dev |
+  | Effort nel tempo | Effort | ore per settimana e dev, e progetto × dev × worker, con l'intervallo di date |
+  | Torte dev e categorie | Torte ore | ciambelle per dev e per categoria (un worker alla volta), dettaglio, capacità di tutti |
+  | Saturazione mesi / settimane | Saturazione… | worker × periodo colorato (arancio chiaro = basso, verde = 100%, rosso = oltre), e l'andamento |
+  | Effort per worker | Effort per worker | un worker: ore per settimana e progetto × settimana |
+  | Domanda e capacità | Domanda capacità | assegnate + da assegnare contro la capacità; domanda, capacità e scarto per dev |
+  | Domanda per progetto | Domanda | la domanda di ogni dev divisa per progetto |
+
+  In cima a ogni pagina ci sono i filtri (stato, categoria, priorità, worker,
+  anno…): valgono per i grafici **di quella tabella** (le tabelle non sono
+  collegate fra loro; per questo la tabella della capacità nella pagina delle
+  torte non segue il worker scelto). Le percentuali del report (**% del
+  worker**, **Occupazione**, **Saturazione**) sono misure e **seguono i
+  filtri**, mentre le colonne «%» dei CSV sono calcolate su tutta la griglia.
+
+  Per usarlo:
+  1. apri `workers.pbip` con Power BI Desktop (Windows);
+  2. premi **Aggiorna** per caricare i dati la prima volta (poi a ogni
+     salvataggio del programma basta un altro **Aggiorna**);
+  3. modifica pure il report e salva: Power BI salva nello stesso progetto.
+
+  Quello che salvi da Power BI non viene mai sovrascritto. Il programma
+  scrive le pagine **solo finché il report è vuoto** (anche il report vuoto
+  creato dalle versioni precedenti viene sostituito); per riavere le pagine
+  originali chiudi Power BI e cancella la cartella `workers.Report`: verrà
+  ricreata al salvataggio successivo. Le misure mancanti vengono aggiunte al
+  modello anche dopo che Power BI lo ha salvato, senza toccare il resto; chiudi
+  Power BI prima di salvare nel programma, altrimenti salvando da Power BI le
+  togli di nuovo (tornano al salvataggio successivo). Gli altri file mancanti
+  vengono ricreati (per ripartire da zero cancella l'intero progetto). La
   cartella dei CSV è il parametro **CartellaCsv**, scritto con il percorso
   completo al momento della creazione. Se la cartella si sposta (o la apri da
   un altro PC) cambialo in Power BI con *Trasforma dati ▸ Modifica parametri*.

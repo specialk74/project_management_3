@@ -20,6 +20,9 @@ printpdf = "0.13.0"
 # Già presente fra le dipendenze di egui (stessa versione): serve per misurare
 # la larghezza vera dei testi nel PDF della matrice (celle strette).
 ttf-parser = "0.25.1"
+# Già nel lock (dipendenza indiretta): costruisce il JSON annidato dei visual
+# del report Power BI (`powerbi_report.rs`).
+serde_json = "1.0.154"
 egui_commonmark = { version = "0.27.0", default-features = false, features = [
     "pulldown_cmark",
 ] }

@@ -27,6 +27,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use crate::app::App;
+use crate::powerbi_report::{MEASURES, Measure};
 use crate::date_utils::dates::current_monday_days;
 use crate::project_utils::project::ProjectStatus;
 use crate::single_dev_utils::single_dev::WeekId;
@@ -220,10 +221,29 @@ fn table_query(file: &str, header: &[&str]) -> Vec<String> {
 /// `model.bim`: una tabella per CSV (colonne tipizzate, partizione M in
 /// import) e il parametro `CartellaCsv` = cartella dei CSV (assoluta, con il
 /// separatore finale). Se la cartella si sposta: Trasforma dati ▸ Modifica
-/// parametri.
-fn model_bim(csv_dir: &str) -> String {
+/// parametri. Con `with_measures` ogni tabella ha anche le sue misure di
+/// `powerbi_report::MEASURES`; senza, è il `model.bim` che le versioni
+/// precedenti scrivevano (serve per riconoscerlo e aggiornarlo).
+fn model_bim(csv_dir: &str, with_measures: bool) -> String {
     let mut tables = Vec::new();
     for (file, table, header) in TABLES {
+        let measures: Vec<String> = MEASURES
+            .iter()
+            .filter(|m| with_measures && m.table == table)
+            .map(|m| {
+                format!(
+                    "          {{\r\n            \"name\": {},\r\n            \"expression\": {},\r\n            \"formatString\": {}\r\n          }}",
+                    json_str(m.name),
+                    json_str(m.expr),
+                    json_str(m.format)
+                )
+            })
+            .collect();
+        let measures = if measures.is_empty() {
+            String::new()
+        } else {
+            format!(",\r\n        \"measures\": [\r\n{}\r\n        ]", measures.join(",\r\n"))
+        };
         let columns: Vec<String> = header
             .iter()
             .map(|c| {
@@ -242,10 +262,11 @@ fn model_bim(csv_dir: &str) -> String {
             .collect();
         let query: Vec<String> = table_query(file, header).iter().map(|l| format!("                {}", json_str(l))).collect();
         tables.push(format!(
-            "      {{\r\n        \"name\": {name},\r\n        \"columns\": [\r\n{cols}\r\n        ],\r\n        \"partitions\": [\r\n          {{\r\n            \"name\": {name},\r\n            \"mode\": \"import\",\r\n            \"source\": {{\r\n              \"type\": \"m\",\r\n              \"expression\": [\r\n{query}\r\n              ]\r\n            }}\r\n          }}\r\n        ],\r\n        \"annotations\": [ {{ \"name\": \"PBI_ResultType\", \"value\": \"Table\" }} ]\r\n      }}",
+            "      {{\r\n        \"name\": {name},\r\n        \"columns\": [\r\n{cols}\r\n        ]{measures},\r\n        \"partitions\": [\r\n          {{\r\n            \"name\": {name},\r\n            \"mode\": \"import\",\r\n            \"source\": {{\r\n              \"type\": \"m\",\r\n              \"expression\": [\r\n{query}\r\n              ]\r\n            }}\r\n          }}\r\n        ],\r\n        \"annotations\": [ {{ \"name\": \"PBI_ResultType\", \"value\": \"Table\" }} ]\r\n      }}",
             name = json_str(table),
             cols = columns.join(",\r\n"),
             query = query.join(",\r\n"),
+            measures = measures,
         ));
     }
     let param = format!(
@@ -262,61 +283,150 @@ fn model_bim(csv_dir: &str) -> String {
     )
 }
 
-/// I file del progetto `.pbip` (percorso relativo alla cartella → testo).
-fn model_files(name: &str, csv_dir: &str) -> Vec<(String, String)> {
-    let report = format!("{name}.Report");
-    let model = format!("{name}.SemanticModel");
-    // Report vuoto (una pagina) nel formato «PBIR-Legacy»: Power BI Desktop lo
-    // converte da sé al formato nuovo al primo salvataggio.
-    let config = json_str(r#"{"version":"5.37","themeCollection":{},"activeSectionIndex":0}"#);
+/// Il file `.pbip` (apre report + modello) e `definition.pbism` del modello:
+/// percorso relativo alla cartella → testo. Si creano solo se mancano.
+fn project_files(name: &str) -> Vec<(String, String)> {
     vec![
         (
             format!("{name}.pbip"),
             format!(
                 "{{\r\n  \"$schema\": \"https://developer.microsoft.com/json-schemas/fabric/pbip/pbipProperties/1.0.0/schema.json\",\r\n  \"version\": \"1.0\",\r\n  \"artifacts\": [ {{ \"report\": {{ \"path\": {} }} }} ],\r\n  \"settings\": {{ \"enableAutoRecovery\": true }}\r\n}}\r\n",
-                json_str(&report)
+                json_str(&format!("{name}.Report"))
             ),
         ),
         (
-            format!("{report}/definition.pbir"),
-            format!(
-                "{{\r\n  \"version\": \"1.0\",\r\n  \"datasetReference\": {{\r\n    \"byPath\": {{ \"path\": {} }},\r\n    \"byConnection\": null\r\n  }}\r\n}}\r\n",
-                json_str(&format!("../{model}"))
-            ),
-        ),
-        (
-            format!("{report}/report.json"),
-            format!(
-                "{{\r\n  \"config\": {config},\r\n  \"layoutOptimization\": 0,\r\n  \"sections\": [\r\n    {{\r\n      \"config\": \"{{}}\",\r\n      \"displayName\": \"Pagina 1\",\r\n      \"displayOption\": 1,\r\n      \"filters\": \"[]\",\r\n      \"height\": 720.0,\r\n      \"name\": \"ReportSection\",\r\n      \"visualContainers\": [],\r\n      \"width\": 1280.0\r\n    }}\r\n  ]\r\n}}\r\n"
-            ),
-        ),
-        (
-            format!("{model}/definition.pbism"),
+            format!("{name}.SemanticModel/definition.pbism"),
             "{\r\n  \"version\": \"1.0\",\r\n  \"settings\": {}\r\n}\r\n".to_string(),
         ),
-        (format!("{model}/model.bim"), model_bim(csv_dir)),
     ]
 }
 
-/// Crea i file del progetto Power BI che **mancano** in `dir` (quelli già
-/// presenti, magari salvati da Power BI Desktop, non si toccano).
+/// Scrive `text` in `dir/rel`, creando le cartelle.
+fn write_rel(dir: &Path, rel: &str, text: &str) -> Result<(), String> {
+    let path = dir.join(rel);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("Power BI: cartella '{}' non creata: {e}", parent.display()))?;
+    }
+    write_if_changed(&path, text.as_bytes()).map_err(|e| format!("Power BI: '{}' non scritto: {e}", path.display()))?;
+    Ok(())
+}
+
+/// Il progetto Power BI in `dir`: crea i file che mancano, aggiorna il
+/// modello con le misure e scrive le pagine del report finché il report è
+/// vuoto. Quello che Power BI Desktop ha salvato (o che l'utente ha fatto)
+/// non si perde mai.
 fn write_model(dir: &Path, name: &str) -> Result<(), String> {
     let abs = std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
     let mut csv_dir = abs.to_string_lossy().into_owned();
     if !csv_dir.ends_with(std::path::MAIN_SEPARATOR) {
         csv_dir.push(std::path::MAIN_SEPARATOR);
     }
-    for (rel, text) in model_files(name, &csv_dir) {
-        let path = dir.join(&rel);
-        if path.exists() {
-            continue;
+    for (rel, text) in project_files(name) {
+        if !dir.join(&rel).exists() {
+            write_rel(dir, &rel, &text)?;
         }
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("Power BI: cartella '{}' non creata: {e}", parent.display()))?;
+    }
+    write_semantic_model(dir, name, &csv_dir)?;
+    write_report(dir, name)
+}
+
+/// Il modello. Power BI Desktop, salvando, lo converte in TMDL (cartella
+/// `definition/`) e **cancella** `model.bim`: allora `model.bim` non va
+/// ricreato (due definizioni = progetto che non si apre) e le misure mancanti
+/// si aggiungono alle tabelle TMDL. Altrimenti `model.bim` si scrive se manca o
+/// se è ancora quello delle versioni precedenti (senza misure); uno diverso è
+/// di Power BI e non si tocca.
+fn write_semantic_model(dir: &Path, name: &str, csv_dir: &str) -> Result<(), String> {
+    let model = dir.join(format!("{name}.SemanticModel"));
+    let tmdl = model.join("definition");
+    if tmdl.is_dir() {
+        return add_tmdl_measures(&tmdl.join("tables"));
+    }
+    let rel = format!("{name}.SemanticModel/model.bim");
+    let pristine = match fs::read_to_string(dir.join(&rel)) {
+        Err(_) => true,
+        Ok(old) => old == model_bim(csv_dir, false),
+    };
+    if pristine {
+        write_rel(dir, &rel, &model_bim(csv_dir, true))?;
+    }
+    Ok(())
+}
+
+/// Nome TMDL tra apici (l'apice raddoppiato).
+fn tmdl_name(s: &str) -> String {
+    format!("'{}'", s.replace('\'', "''"))
+}
+
+/// Aggiunge a `text` (una tabella TMDL) la misura `m` se non c'è già,
+/// prima delle partizioni. `None` se c'è già.
+fn tmdl_with_measure(text: &str, m: &Measure) -> Option<String> {
+    let name = tmdl_name(m.name);
+    if text.lines().any(|l| l.trim_start().starts_with(&format!("measure {name} "))) {
+        return None;
+    }
+    let eol = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let block = format!("\tmeasure {name} = {}{eol}\t\tformatString: {}{eol}{eol}", m.expr, m.format);
+    let at = text.find(&format!("{eol}\tpartition ")).map(|i| i + eol.len());
+    let mut out = text.to_string();
+    match at {
+        Some(i) => out.insert_str(i, &block),
+        None => {
+            if !out.ends_with(eol) {
+                out.push_str(eol);
+            }
+            out.push_str(eol);
+            out.push_str(&block);
         }
-        write_if_changed(&path, text.as_bytes())
-            .map_err(|e| format!("Power BI: '{}' non scritto: {e}", path.display()))?;
+    }
+    Some(out)
+}
+
+/// Le misure mancanti nei file `tables/<Tabella>.tmdl` (una tabella che non
+/// c'è più si salta).
+fn add_tmdl_measures(tables: &Path) -> Result<(), String> {
+    for m in &MEASURES {
+        let path = tables.join(format!("{}.tmdl", m.table));
+        let Ok(text) = fs::read_to_string(&path) else { continue };
+        if let Some(new) = tmdl_with_measure(&text, m) {
+            write_if_changed(&path, new.as_bytes())
+                .map_err(|e| format!("Power BI: '{}' non scritto: {e}", path.display()))?;
+        }
+    }
+    Ok(())
+}
+
+/// Il report ha già dei visual (fatti in Power BI o scritti da noi)? Formato
+/// PBIR: qualche `pages/*/visuals/*`; formato vecchio: `visualContainers` non vuoto.
+fn report_has_visuals(report: &Path) -> bool {
+    let pbir = fs::read_dir(report.join("definition").join("pages")).is_ok_and(|pages| {
+        pages.flatten().any(|p| fs::read_dir(p.path().join("visuals")).is_ok_and(|mut v| v.next().is_some()))
+    });
+    pbir || fs::read_to_string(report.join("report.json")).is_ok_and(|s| {
+        let compact: String = s.split_whitespace().collect();
+        compact.contains("\"visualContainers\":[{") || compact.contains("\\\"visualContainers\\\":[{")
+    })
+}
+
+/// Le pagine del report (`powerbi_report`), solo se il report non ha ancora
+/// nessun visual: quello vuoto (scritto dalle versioni precedenti, anche se
+/// Power BI lo ha poi convertito) si sostituisce. Per rigenerarle dopo averle
+/// modificate: cancellare la cartella `<nome>.Report`.
+fn write_report(dir: &Path, name: &str) -> Result<(), String> {
+    let report = dir.join(format!("{name}.Report"));
+    if report_has_visuals(&report) {
+        return Ok(());
+    }
+    let legacy = report.join("report.json");
+    if legacy.exists() {
+        fs::remove_file(&legacy).map_err(|e| format!("Power BI: '{}' non rimosso: {e}", legacy.display()))?;
+    }
+    let def = report.join("definition");
+    if def.exists() {
+        fs::remove_dir_all(&def).map_err(|e| format!("Power BI: '{}' non rimossa: {e}", def.display()))?;
+    }
+    for (rel, text) in crate::powerbi_report::report_files(name) {
+        write_rel(dir, &rel, &text)?;
     }
     Ok(())
 }
@@ -388,30 +498,88 @@ mod tests {
             .collect();
         assert!(leftovers.is_empty(), "{leftovers:?}");
 
-        // Il modello Power BI c'è, con una tabella per CSV e il parametro
-        // della cartella; un file già presente (salvato da Power BI) resta com'è.
+        // Il modello Power BI c'è, con una tabella per CSV, le misure e il
+        // parametro della cartella; il report ha le pagine (formato PBIR).
         for f in [
             "piano.pbip",
             "piano.Report/definition.pbir",
-            "piano.Report/report.json",
+            "piano.Report/definition/report.json",
+            "piano.Report/definition/pages/pages.json",
+            "piano.Report/definition/pages/matrice/visuals/matrice_05/visual.json",
             "piano.SemanticModel/definition.pbism",
             "piano.SemanticModel/model.bim",
         ] {
             assert!(out.join(f).exists(), "manca {f}");
         }
+        assert!(!out.join("piano.Report/report.json").exists(), "niente report del formato vecchio");
         let bim = fs::read_to_string(out.join("piano.SemanticModel/model.bim")).unwrap();
         for (file, table, _) in TABLES {
             assert!(bim.contains(&format!("\"name\": \"{table}\"")), "tabella {table}");
             assert!(bim.contains(file), "query di {file}");
         }
+        for m in &MEASURES {
+            assert!(bim.contains(&format!("\"name\": {}", json_str(m.name))), "misura {}", m.name);
+        }
         assert!(bim.contains("CartellaCsv") && bim.contains("piano_powerbi"));
         let pbir = fs::read_to_string(out.join("piano.Report/definition.pbir")).unwrap();
-        assert!(pbir.contains("\"../piano.SemanticModel\""));
-        fs::write(out.join("piano.Report/report.json"), "salvato da Power BI").unwrap();
+        assert!(pbir.contains("\"../piano.SemanticModel\"") && pbir.contains("\"4.0\""));
+
+        // Un report con dei visual (anche modificati in Power BI) non si
+        // tocca più; un file mancante si ricrea.
+        let page = out.join("piano.Report/definition/pages/matrice/page.json");
+        fs::write(&page, "salvato da Power BI").unwrap();
         fs::remove_file(out.join("piano.pbip")).unwrap();
         export_at(&app, data, now).unwrap();
-        assert_eq!(fs::read_to_string(out.join("piano.Report/report.json")).unwrap(), "salvato da Power BI");
+        assert_eq!(fs::read_to_string(&page).unwrap(), "salvato da Power BI");
         assert!(out.join("piano.pbip").exists(), "un file mancante si ricrea");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Il progetto come lo lasciano le versioni precedenti e Power BI Desktop:
+    /// report vuoto (legacy o convertito in PBIR) → sostituito dalle pagine;
+    /// `model.bim` ancora nostro → aggiornato con le misure; modello in TMDL →
+    /// niente `model.bim` (Desktop lo ha cancellato) e misure aggiunte una volta.
+    #[test]
+    fn old_and_desktop_saved_projects_get_pages_and_measures() {
+        let dir = std::env::temp_dir().join(format!("pjm_powerbi_old_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let csv_dir = format!("{}{}", dir.display(), std::path::MAIN_SEPARATOR);
+
+        // Versione precedente: report.json vuoto e model.bim senza misure.
+        fs::create_dir_all(dir.join("p.Report")).unwrap();
+        fs::create_dir_all(dir.join("p.SemanticModel")).unwrap();
+        fs::write(dir.join("p.Report/report.json"), "{ \"sections\": [ { \"visualContainers\": [] } ] }").unwrap();
+        fs::write(dir.join("p.SemanticModel/model.bim"), model_bim(&csv_dir, false)).unwrap();
+        write_model(&dir, "p").unwrap();
+        assert!(!dir.join("p.Report/report.json").exists());
+        assert!(dir.join("p.Report/definition/pages/torte/page.json").exists());
+        let bim = fs::read_to_string(dir.join("p.SemanticModel/model.bim")).unwrap();
+        assert!(bim.contains("Saturazione mese %"), "model.bim aggiornato");
+        // Un model.bim modificato da Power BI resta com'è.
+        fs::write(dir.join("p.SemanticModel/model.bim"), "di Power BI").unwrap();
+        write_model(&dir, "p").unwrap();
+        assert_eq!(fs::read_to_string(dir.join("p.SemanticModel/model.bim")).unwrap(), "di Power BI");
+
+        // Salvato da Desktop: TMDL al posto di model.bim, report PBIR vuoto.
+        let _ = fs::remove_dir_all(&dir);
+        let tables = dir.join("p.SemanticModel/definition/tables");
+        fs::create_dir_all(&tables).unwrap();
+        fs::create_dir_all(dir.join("p.Report/definition/pages/ReportSection")).unwrap();
+        fs::write(dir.join("p.Report/definition/pages/ReportSection/page.json"), "{}").unwrap();
+        let sat = "table Saturazione\r\n\tlineageTag: x\r\n\r\n\tcolumn Worker\r\n\t\tdataType: string\r\n\r\n\tpartition Saturazione = m\r\n\t\tmode: import\r\n";
+        fs::write(tables.join("Saturazione.tmdl"), sat).unwrap();
+        write_model(&dir, "p").unwrap();
+        write_model(&dir, "p").unwrap();
+        assert!(!dir.join("p.SemanticModel/model.bim").exists(), "accanto al TMDL niente model.bim");
+        assert!(!dir.join("p.Report/definition/pages/ReportSection").exists(), "pagina vuota sostituita");
+        assert!(dir.join("p.Report/definition/pages/matrice/visuals").is_dir());
+        let text = fs::read_to_string(tables.join("Saturazione.tmdl")).unwrap();
+        assert_eq!(text.matches("\tmeasure 'Saturazione settimana %' = DIVIDE(").count(), 1, "{text}");
+        assert!(
+            text.find("measure").unwrap() < text.find("\tpartition").unwrap()
+                && text.contains("\t\tformatString: 0%\r\n"),
+            "{text}"
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 }

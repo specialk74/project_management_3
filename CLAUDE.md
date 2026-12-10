@@ -97,7 +97,7 @@ references; the UI lives entirely in the `src/ui/` module.
 - `src/ui_style.rs` — sizes, fonts, colors, theme (light/dark) and B/W mode, `cumulative_color`.
 - `src/pdf_export.rs` — PDF Gantt export (`build_pdf`, `build_pdf_project`).
 - `src/effort_csv.rs` — CSV export of the effort matrix (File ▸ Esporta CSV…).
-- `src/powerbi.rs` — fixed-name CSVs for Power BI rewritten on every save (File menu checkbox).
+- `src/powerbi.rs` — fixed-name CSVs for Power BI rewritten on every save (File menu checkbox), plus the `.pbip` project; `src/powerbi_report.rs` — its report pages (PBIR) and DAX measures.
 - `src/rules.rs` — automation rules (milestones placed relative to an anchor), see
   «Automation rules» below; window in `src/ui/rules.rs`; text export/import in
   `src/rules_text.rs`.
@@ -335,11 +335,33 @@ together):
     `table_query` = `Csv.Document(File.Contents(CartellaCsv & file), ";",
     65001)` + `PromoteHeaders` + `TransformColumnTypes(…, "it-IT")`, and the
     `CartellaCsv` text parameter = absolute folder with a trailing separator).
-    JSON is written by hand (`json_str`, `m_str`; no serde_json). Never
-    overwritten: Desktop owns it after the first save. Not tested in Power BI
-    Desktop (Windows only). `*_powerbi/` is
+    `model.bim` JSON is written by hand (`json_str`, `m_str`). **Report pages**
+    (`src/powerbi_report.rs`, JSON via `serde_json`): `report_files(name)` =
+    PBIR (`definition.pbir` version **4.0** + `definition/` with report 3.0.0,
+    version, `pages/pages.json`, `pages/<id>/page.json` 2.0.0 FitToWidth,
+    `visuals/<id>_NN/visual.json` visualContainer 2.3.0): 8 pages, one table
+    each (no relationships, so a slicer filters only its table): Matrice,
+    Effort, Torte, Saturazione mesi/settimane (pivot with `linearGradient3`
+    background), Effort per worker, Domanda e capacità, Domanda per progetto.
+    Fields are `F::{Col, Sum, Measure}`; `MEASURES` (unique names model-wide,
+    `0%`) are DAX that follow the slicers. **Write rules** (`write_model`):
+    `project_files` (pbip, pbism) only if missing; `write_semantic_model`: if
+    Desktop converted the model to **TMDL** (`<name>.SemanticModel/definition/`,
+    it deletes `model.bim`) never recreate `model.bim` (two definitions = the
+    project won't open) and `add_tmdl_measures` inserts the missing measures
+    before the first `\tpartition` (`tmdl_with_measure`, keeps the file's EOL);
+    else write `model_bim(dir, true)` if missing or still equal to the old
+    `model_bim(dir, false)`; any other `model.bim` is Desktop's.
+    `write_report` writes the pages only while `report_has_visuals` is false
+    (PBIR `pages/*/visuals/*` or a legacy non-empty `visualContainers`),
+    removing the empty legacy `report.json` / `definition/` first; delete
+    `<name>.Report` to regenerate. **Verified in Power BI Desktop 2.150
+    (25.12)** on the real file (all 57 files valid against Microsoft's JSON
+    schemas, pages render). `*_powerbi/` is
     in `.gitignore`. ~25 ms in release on the real file. Tests
     `export_writes_every_file_with_a_fixed_name_and_only_when_it_changes`,
+    `old_and_desktop_saved_projects_get_pages_and_measures`,
+    `every_visual_field_exists_in_its_table`, `report_has_the_pages_and_their_visuals`,
     `powerbi_export_defaults_on_and_is_written_only_when_off`,
     `powerbi_export_menu_item_is_on_by_default_and_toggles`, `columns_get_their_power_bi_type`.
   - **Minuta** (`minuta_window` + `build_minuta` in `export.rs`, stato `MinutaState`):
