@@ -132,6 +132,7 @@ le interazioni producono delle `Action` che vengono applicate a fine frame.
 |---|---|
 | [`docs/MANUALE.md`](docs/MANUALE.md) | manuale d'uso (incluso nell'app) |
 | [`CLAUDE.md`](CLAUDE.md) | guida tecnica all'architettura e alle convenzioni del codice |
+| [`.claude/rules/`](.claude/rules) | dettagli tecnici per area (griglia, regole, export, …), caricati in base ai file toccati |
 | [`MIGLIORAMENTI.md`](MIGLIORAMENTI.md) | roadmap delle funzionalità |
 | [`REVISIONE_CODICE.md`](REVISIONE_CODICE.md) | revisione della qualità del codice e registro degli interventi |
 
