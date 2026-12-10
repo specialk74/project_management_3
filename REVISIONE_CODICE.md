@@ -20,7 +20,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
 | Righe Rust | ~28.000 | ~53.000 |
 | Warning `cargo build` | 82 | **0** |
 | Warning `cargo clippy` | ~135 | **0** (anche sui test) |
-| Test | 275 verdi | 491 verdi |
+| Test | 275 verdi | 492 verdi |
 
 ## Ordine consigliato
 
@@ -32,8 +32,8 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
    5a: B2–B7 (duplicati) · 5b: C3–C5 (ottimizzazioni)~~ ✅ fatto
 6. ~~**B1, B9, E1–E3** — riordino~~ ✅ fatto
 7. ~~**B10** — a parte: la modifica più invasiva~~ ✅ fatto
-8. **A13** — migrazione da chrono a jiff: fatta il 2026-12-10, in attesa della prova a mano
-9. ~~**A14, B11–B13**~~ ✅ fatto · **E5** — proposta, da approvare
+8. ~~**A13** — migrazione da chrono a jiff~~ ✅ fatto
+9. ~~**A14, B11–B13**~~ ✅ fatto · ~~**E5**~~ ✅ fatto
 10. ~~**A15** — aggiornamento printpdf 0.13.0~~ ✅ fatto
 11. ~~**A16** — aggiornamento egui 0.38 (+ jiff 1.0)~~ ✅ fatto
 
@@ -212,8 +212,8 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
   1.0.3; nessuna modifica al codice, build e clippy 0 warning, 479 test verdi.
   Restano le prove a mano elencate sopra.)_
 
-- [ ] **A13. Migrazione da `chrono` a `jiff`** — **approvata e applicata il
-  2026-12-10; resta la prova a mano dell'utente** prima di spuntarla.
+- [x] **A13. Migrazione da `chrono` a `jiff`** — approvata e applicata il
+  2026-12-10, prova a mano dell'utente superata.
   _Fatto: chrono tolto da `Cargo.toml` e dal lock; tutto il programma usa
   `jiff::civil::Date`. `date_utils::picker` è sparito (il calendario usa lo
   stesso tipo); in `dates.rs` nuovi `ymd`, `year_of` e `month_of`, che
@@ -222,8 +222,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
   reale: CSV, SVG, PDF e minuta (89 file) e le date dal 1887 al 2298 identici
   byte per byte; «oggi» verificato con tre fusi orari. Unica differenza: date
   oltre l'anno 9999 non più accettate. Build e clippy 0 warning, 491 test
-  verdi. Da provare a mano: date picker, date in griglia e footer, settimana
-  corrente; su Windows anche data e ora locali (nome dei file esportati).
+  verdi.
   L'analisi qui sotto è quella scritta prima di procedere._
   `cargo audit` del 2026-11-17 segnala **chrono 0.4.45 «non più mantenuto»**
   (RUSTSEC-2026-0543, del 2026-09-14, nessuna versione che lo risolva). Per ora
@@ -567,14 +566,23 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
   cancellazione definitiva. Restano `workers.ron` e i backup automatici
   `.bak1–5`)_
 
-- [ ] **E5. Funzioni molto lunghe** (proposta del 2026-11-22, facoltativa):
-  `PjmApp::apply` ha ~1.050 righe (un unico `match` su tutte le `Action`);
-  seguono `compare_view_stage` (~640), `page_shapes` (~590),
-  `draw_matrix_sorted` (~510), `toolbar` (~410), `matrix_pages` (~410),
-  `filters_window` (~400). Proposta minima: dividere `apply` per area
-  (`apply_fill`, `apply_export`, `apply_rules`, …), con il `match` principale
-  che smista. Solo spostamento di codice, nessun cambio di comportamento, ma
-  diff grande. _Impatto: Medio (leggibilità) · Rischio: Basso._
+- [x] **E5. Funzioni molto lunghe** (proposta del 2026-11-22, facoltativa):
+  `PjmApp::apply` aveva ~1.090 righe (un unico `match` su tutte le `Action`).
+  Proposta minima: dividerla per area, con il `match` principale che smista. Solo
+  spostamento di codice, nessun cambio di comportamento. _Impatto: Medio
+  (leggibilità) · Rischio: Basso._
+  _(approvato e fatto il 2026-12-10: nuovo `src/ui/apply.rs` con `apply` che
+  smista le 99 azioni a 10 funzioni — `apply_file`, `apply_compare`,
+  `apply_project`, `apply_effort`, `apply_registry`, `apply_worker`,
+  `apply_milestone`, `apply_rules`, `apply_export`, `apply_view_export` —, la più
+  lunga di ~210 righe; rami spostati senza modifiche, `ui/mod.rs` da ~5.830 a
+  ~4.740 righe. Lo smistamento è esaustivo (un'azione nuova non smistata non
+  compila) e il test `every_action_is_handled_by_its_area` controlla che ogni
+  area gestisca proprio le azioni che riceve.)_
+  **Non toccate** (fuori dalla proposta minima, funzioni di disegno):
+  `compare_view_stage` (~640 righe), `page_shapes` (~580), `draw_matrix_sorted`
+  (~515), `toolbar` (~430), `matrix_pages` (~410), `filters_window` (~400). Da
+  dividere solo quando ci si deve mettere mano.
 
 ## Fatti in precedenza (da `MIGLIORAMENTI.md`)
 
@@ -740,3 +748,7 @@ con il loro numero originale (M = `MIGLIORAMENTI.md`).
   `date_utils::picker`. Export sul file reale identici prima e dopo (vedi A13).
   Build e clippy 0 warning, 491 test verdi; avvisi di `cargo audit` da 6 a 5.
   In attesa della prova a mano.
+- **2026-12-10** — Chiusa **A13**: prova a mano dell'utente superata.
+- **2026-12-10** — **E5** applicata: `PjmApp::apply` divisa per area in
+  `src/ui/apply.rs`. Build e clippy 0 warning, 492 test verdi (+1). Tutte le voci
+  del report sono chiuse.

@@ -6628,3 +6628,45 @@ fn powerbi_export_menu_item_is_on_by_default_and_toggles() {
     assert!(dir.join("piano_powerbi").join("effort.csv").exists(), "riacceso: CSV scritti subito");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `apply.rs`: ogni area gestisce esattamente le azioni che `apply` le passa
+/// (altrimenti si finirebbe nel suo `unreachable!`), e nessuna è in due aree.
+#[test]
+fn every_action_is_handled_by_its_area() {
+    let names = |line: &str| -> Vec<String> {
+        line.split("Action::")
+            .skip(1)
+            .map(|s| s.chars().take_while(|c| c.is_alphanumeric()).collect())
+            .collect()
+    };
+    let mut sent: HashMap<String, Vec<String>> = HashMap::new();
+    let mut handled: HashMap<String, Vec<String>> = HashMap::new();
+    let mut pending = Vec::new();
+    let mut area = String::new();
+    for line in include_str!("apply.rs").lines() {
+        if let Some((_, rest)) = line.split_once("fn apply") {
+            area = format!("apply{}", rest.split('(').next().unwrap());
+            continue;
+        }
+        // Solo i pattern del `match` esterno (12 spazi), non il corpo dei rami.
+        let head = line.strip_prefix("            ").unwrap_or("");
+        if !(head.starts_with("Action::") || head.starts_with("| Action::")) {
+            continue;
+        }
+        let (pattern, body) = head.split_once("=>").unwrap_or((head, ""));
+        if area == "apply" {
+            pending.extend(names(pattern));
+            if let Some((_, to)) = body.split_once("self.") {
+                let to = to.split('(').next().unwrap().to_string();
+                assert!(sent.insert(to, std::mem::take(&mut pending)).is_none());
+            }
+        } else {
+            handled.entry(area.clone()).or_default().extend(names(pattern));
+        }
+    }
+    assert!(pending.is_empty() && sent.len() > 5, "smistamento non riconosciuto");
+    for v in sent.values_mut().chain(handled.values_mut()) {
+        v.sort();
+    }
+    assert_eq!(sent, handled);
+}

@@ -100,6 +100,7 @@ src/
 ├── app.rs             stato persistito (App), lettura/scrittura RON, validazione
 ├── ui/                interfaccia egui
 │   ├── mod.rs         nucleo: PjmApp, UiState, Action, ciclo ui(), helper condivisi
+│   ├── apply.rs       applicazione delle azioni (Action), divisa per area
 │   ├── grid.rs        griglia e colonna sinistra (disegnate a coordinate)
 │   ├── toolbar.rs     menù e intestazione delle settimane
 │   ├── footer.rs      totali per worker e settimana

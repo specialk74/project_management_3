@@ -10,7 +10,7 @@ paths:
 ## Module mechanics of `src/ui/`
 
 - **Module mechanics** (mechanical split, verified by the compiler): only free **functions**
-  moved to submodules; every shared **type/enum/const stays in `mod.rs`**. Submodules do
+  moved to submodules (plus `apply.rs`, an `impl PjmApp` block); every shared **type/enum/const stays in `mod.rs`**. Submodules do
   `use super::*` (so they see the core's items and, since the top-of-file crate imports were
   made `pub(crate) use`, the external types too); `mod.rs` re-exports each submodule with
   `pub(crate) use <m>::*` so the parent and siblings can call moved fns. Moved fns are

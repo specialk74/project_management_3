@@ -94,10 +94,14 @@ references; the UI lives entirely in the `src/ui/` module.
 - `src/main.rs` — module list, `eframe::run_native`, loads the RON file, launches `PjmApp`.
 - `src/app.rs` — `App`: the whole persisted state; RON (de)serialization (`to_ron_string` / `from_ron_str`).
 - `src/ui/` — the UI, split into a module (was one big `ui.rs`; see improvement #16):
-  - `mod.rs` — the **core**: `eframe::App` (`PjmApp`), `UiState`, the `Action` enum + apply
-    loop, all shared **types** (`Editing`/`Popup`/`Col`/`ProjLayout`/…), and shared helpers
+  - `mod.rs` — the **core**: `eframe::App` (`PjmApp`), `UiState`, the `Action` enum + the
+    loop that applies them, all shared **types** (`Editing`/`Popup`/`Col`/`ProjLayout`/…), and shared helpers
     (`columns_vec`, `col_*`, `dev_*`, `project_in_body`, `select_all_checkbox`,
     `project_checklist`, save dialogs, `weeks_vec`…).
+  - `apply.rs` — `PjmApp::apply(Action)`: an exhaustive dispatcher (no `_`) that hands
+    each action to its area: `apply_file`, `apply_compare`, `apply_project`,
+    `apply_effort`, `apply_registry`, `apply_worker`, `apply_milestone`, `apply_rules`,
+    `apply_export`, `apply_view_export`.
   - `tests.rs` — the UI tests (`#[cfg(test)] mod tests;` in `mod.rs`, a child module,
     so `use super::*` sees everything). `test_util.rs` (test-only, re-exported) holds
     the shared helpers: `screen(w, h)`, `click_events(pos, button)` (move/press/
@@ -172,8 +176,10 @@ There is no retained widget tree and no binding layer. Each frame:
    for anything user-visible, calls `mark_changed()`.
 
 So the pattern is **draw from state → collect `Action`s → apply `Action`s**. When
-adding a feature that mutates data, add an `Action` variant + a handler; don't
-mutate `App` directly inside drawing code.
+adding a feature that mutates data, add an `Action` variant + a handler in
+`src/ui/apply.rs`, in **two** places: the dispatcher `apply` (the compiler asks for it)
+and the `match` of its area, whose fallback is `unreachable!` (test
+`every_action_is_handled_by_its_area`). Don't mutate `App` directly inside drawing code.
 
 ### Coordinate-based rendering
 
