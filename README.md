@@ -33,7 +33,7 @@ consultabile anche dall'app: **Aiuto ▸ Manuale d'uso…**.
 
 ## Requisiti
 
-- **Rust 1.95 o successivo** (edition 2024; lo richiede egui 0.37).
+- **Rust 1.96 o successivo** (edition 2024; lo richiede `parlance`, usata da egui 0.38).
 - macOS, Windows o Linux. Su Linux servono le librerie di sistema per finestre e
   dialog di file usate da eframe e `rfd`.
 
@@ -82,7 +82,7 @@ codice.
 ## Sviluppo
 
 ```bash
-cargo test                       # tutti i test (~290)
+cargo test                       # tutti i test (~490)
 cargo test nome_del_test         # un test solo
 cargo clippy --all-targets       # nessun warning ammesso
 cargo audit                      # vulnerabilità note nelle dipendenze
@@ -138,8 +138,8 @@ le interazioni producono delle `Action` che vengono applicate a fine frame.
 
 ### Dipendenze principali
 
-eframe/egui 0.37 (interfaccia), egui_extras (calendario), egui_commonmark
-(manuale), printpdf 0.12 (PDF), rfd (dialog di file), ron + serde (file dati),
+eframe/egui 0.38 (interfaccia), egui_extras (calendario), egui_commonmark
+(manuale), printpdf 0.13 (PDF), rfd (dialog di file), ron + serde (file dati),
 chrono e jiff (date).
 
 ## Font

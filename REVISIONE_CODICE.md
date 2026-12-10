@@ -17,10 +17,10 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
 
 | Misura | Inizio (2026-10-24) | Ora |
 |---|---|---|
-| Righe Rust | ~28.000 | ~48.000 |
+| Righe Rust | ~28.000 | ~53.000 |
 | Warning `cargo build` | 82 | **0** |
 | Warning `cargo clippy` | ~135 | **0** (anche sui test) |
-| Test | 275 verdi | 484 verdi |
+| Test | 275 verdi | 490 verdi |
 
 ## Ordine consigliato
 
@@ -717,3 +717,10 @@ con il loro numero originale (M = `MIGLIORAMENTI.md`).
   xcursor 0.3.12, aggiunte windows-link/windows-sys 0.101.0 (tutte indirette);
   `Cargo.toml` invariato, nessuna dipendenza fuori range. Nessuna
   vulnerabilità, gli stessi 6 avvisi. Build e clippy 0 warning, 483 test verdi.
+- **2026-12-10** — `cargo update`: 39 pacchetti, fra cui serde 1.0.230,
+  serde_json 1.0.157, jiff 1.1.1, printpdf 0.13.1 (minimi in `Cargo.toml`
+  allineati per questi quattro), azul-core/css/layout 0.0.22. Risolte **3
+  vulnerabilità** di serde_json (RUSTSEC-2026-0649, 0650, 0659) e tolte le
+  versioni ritirate di serde e printpdf. Restano gli stessi 6 avvisi «non più
+  mantenuto». Nessuna dipendenza diretta fuori range. Build e clippy 0 warning,
+  490 test verdi. README allineato (versioni, numero di test).
