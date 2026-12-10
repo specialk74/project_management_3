@@ -140,7 +140,7 @@ le interazioni producono delle `Action` che vengono applicate a fine frame.
 
 eframe/egui 0.38 (interfaccia), egui_extras (calendario), egui_commonmark
 (manuale), printpdf 0.13 (PDF), rfd (dialog di file), ron + serde (file dati),
-chrono e jiff (date).
+jiff (date).
 
 ## Font
 

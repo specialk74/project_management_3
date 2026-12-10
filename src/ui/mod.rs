@@ -3,8 +3,6 @@
 //! salva/apri, aggiunta worker/dev/progetto/categoria.
 
 pub(crate) use std::collections::{HashMap, HashSet};
-
-pub(crate) use chrono::Datelike;
 pub(crate) use eframe::egui::{self, Align2, Color32, Rect, Sense, Stroke, Vec2};
 pub(crate) use egui_commonmark::{CommonMarkCache, CommonMarkViewer};
 
@@ -12,11 +10,8 @@ pub(crate) use crate::app::App;
 pub(crate) use crate::categories::CategoryId;
 pub(crate) use crate::priorities::PriorityId;
 pub(crate) use crate::date_utils::dates::{
-    current_monday_days, days_to_local, local_to_days, parse_date_str,
-    primo_giorno_settimana_corrente, today, today_days, week_label,
-};
-pub(crate) use crate::date_utils::picker::{
-    date_str_to_jiff, days_to_jiff, jiff_to_date_str, jiff_to_days, today_jiff,
+    current_monday_days, days_to_local, local_to_days, month_of, parse_date_str, parse_ymd,
+    primo_giorno_settimana_corrente, today, today_days, week_label, year_of, ymd,
 };
 pub(crate) use crate::dev_utils::dev::DevId;
 pub(crate) use crate::milestones::{MilestoneCategory, MilestoneId, MilestoneKind, MilestoneScope};
@@ -1053,10 +1048,9 @@ pub(crate) struct CsvChoices {
 impl CsvChoices {
     /// Senza limite di periodo, 0 ore escluse; periodo proposto = anno in corso.
     pub(crate) fn initial() -> Self {
-        use chrono::Datelike;
-        let y = crate::date_utils::dates::today().year();
+        let y = year_of(today_days());
         let day = |m, d| {
-            crate::date_utils::dates::local_to_days(&chrono::NaiveDate::from_ymd_opt(y, m, d).unwrap())
+            local_to_days(&ymd(y, m, d).unwrap())
         };
         Self {
             limit: false,
@@ -2370,7 +2364,7 @@ impl PjmApp {
                 base_ron,
                 file_mtime,
                 this_week,
-                selected_year: today.year(),
+                selected_year: today.year() as i32,
                 scroll_x: pending_scroll_x.unwrap_or(0.0),
                 pending_scroll_x,
                 load_error,
@@ -2425,7 +2419,7 @@ pub(crate) fn project_label(app: &App, proj: ProjectId) -> String {
 /// Nome file predefinito per gli export, con la **data corrente** (locale)
 /// aggiunta in formato `AAAA_MM_GG`, es. `progetti_2026_07_13.pdf`.
 fn dated_file_name(stem: &str, ext: &str) -> String {
-    let date = chrono::Local::now().format("%Y_%m_%d");
+    let date = jiff::ZonedDateTime::now().strftime("%Y_%m_%d");
     format!("{stem}_{date}.{ext}")
 }
 
@@ -2568,7 +2562,7 @@ fn file_mtime_of(path: &str) -> Option<std::time::SystemTime> {
 /// Testo di notifica con orario corrente (per gli aggiornamenti esterni):
 /// l'icona la mette il toast, qui serve solo l'ora.
 fn notice_now(msg: &str) -> String {
-    format!("{msg} ({})", chrono::Local::now().format("%H:%M"))
+    format!("{msg} ({})", jiff::ZonedDateTime::now().strftime("%H:%M"))
 }
 
 impl eframe::App for PjmApp {
@@ -3917,7 +3911,7 @@ impl PjmApp {
             }
             Action::ImportRules(plan) => self.finish_import(plan),
             Action::ExportRulesLog => {
-                let when = chrono::Local::now().format("%Y-%m-%d %H:%M").to_string();
+                let when = jiff::ZonedDateTime::now().strftime("%Y-%m-%d %H:%M").to_string();
                 let text = crate::rules::diagnose(&self.app, &when);
                 save_export_dialog(&mut self.ui, "Log", "txt", &dated_file_name("regole_log", "txt"), text);
             }
@@ -4552,9 +4546,9 @@ pub(crate) const MONTH_BAND_DAYS: usize = 5;
 pub(crate) fn month_bands(ws: &[i32]) -> Vec<(u32, f32, f32)> {
     let mut days: Vec<u32> = Vec::with_capacity(ws.len() * MONTH_BAND_DAYS);
     for w in ws {
-        let first = primo_giorno_settimana_corrente(&days_to_local(*w));
-        for i in 0..MONTH_BAND_DAYS as u64 {
-            days.push((first + chrono::Days::new(i)).month());
+        let first = local_to_days(&primo_giorno_settimana_corrente(&days_to_local(*w)));
+        for i in 0..MONTH_BAND_DAYS as i32 {
+            days.push(month_of(first + i).1);
         }
     }
     let n = days.len() as f32;
@@ -4698,16 +4692,16 @@ fn columns_vec(app: &App, level: u8) -> Vec<Col> {
     while i < weeks.len() {
         // Raggruppa fino a `g` settimane consecutive dello stesso anno: un gruppo
         // non attraversa mai il confine d'anno (la colonna gialla resta separata).
-        let year = days_to_local(weeks[i]).year();
+        let year = year_of(weeks[i]);
         let mut group = Vec::new();
-        while i < weeks.len() && group.len() < g && days_to_local(weeks[i]).year() == year {
+        while i < weeks.len() && group.len() < g && year_of(weeks[i]) == year {
             group.push(weeks[i]);
             i += 1;
         }
         cols.push(Col::Weeks(group));
         // Confine d'anno tra questo gruppo e il prossimo, se cambia anno.
         if i < weeks.len() {
-            let next_year = days_to_local(weeks[i]).year();
+            let next_year = year_of(weeks[i]);
             // di norma un solo confine; il ciclo copre eventuali salti d'anno.
             for y in year..next_year {
                 cols.push(Col::YearEnd(y));
@@ -4729,8 +4723,8 @@ fn dev_missing_at_year_end(
 ) -> Option<i32> {
     let start = app.projects.get_project_start_week(proj)?;
     let end = app.projects.get_project_end_week(proj)?;
-    let start_y = days_to_local(start.0 as i32).year();
-    let end_y = days_to_local(end.0 as i32).year();
+    let start_y = year_of(start.0 as i32);
+    let end_y = year_of(end.0 as i32);
     if !(start_y <= year_ending && end_y > year_ending) {
         return None;
     }
@@ -4739,7 +4733,7 @@ fn dev_missing_at_year_end(
     let assigned: i32 = sd
         .get_weeks()
         .iter()
-        .filter(|w| days_to_local(w.0 as i32).year() == year_ending)
+        .filter(|w| year_of(w.0 as i32) == year_ending)
         .map(|w| sd.get_effort_by_week(*w).0 as i32)
         .sum();
     Some(planned - assigned)
@@ -4769,10 +4763,10 @@ fn available_years(app: &App) -> Vec<i32> {
     let mut years = BTreeSet::new();
     for (proj_id, _) in app.projects.list() {
         if let Some(w) = app.projects.get_project_start_week(proj_id) {
-            years.insert(days_to_local(w.0 as i32).year());
+            years.insert(year_of(w.0 as i32));
         }
         if let Some(w) = app.projects.get_project_end_week(proj_id) {
-            years.insert(days_to_local(w.0 as i32).year());
+            years.insert(year_of(w.0 as i32));
         }
     }
     years.into_iter().collect()
@@ -4802,7 +4796,7 @@ fn dev_year_total(
                 .map(|sd| {
                     sd.get_weeks()
                         .iter()
-                        .filter(|w| days_to_local(w.0 as i32).year() == year)
+                        .filter(|w| year_of(w.0 as i32) == year)
                         .map(|w| sd.get_effort_by_week(*w).0 as i32)
                         .sum::<i32>()
                 })
@@ -4873,7 +4867,7 @@ pub(crate) fn year_shown(
     let Some(set) = filter else {
         return true;
     };
-    let year = |w: Option<WeekId>| w.map(|w| days_to_local(w.0 as i32).year());
+    let year = |w: Option<WeekId>| w.map(|w| year_of(w.0 as i32));
     let start = year(app.projects.get_project_start_week(proj));
     let end = year(app.projects.get_project_end_week(proj));
     match crit {

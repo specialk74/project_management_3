@@ -658,9 +658,9 @@ mod tests {
     /// settimana se c'è, altrimenti il massimo del worker, 40h di default).
     #[test]
     fn capacity_sums_the_effective_max_of_the_period_weeks() {
-        use crate::date_utils::dates::{local_to_days, primo_giorno_settimana_corrente};
+        use crate::date_utils::dates::{local_to_days, primo_giorno_settimana_corrente, ymd};
         let monday = local_to_days(&primo_giorno_settimana_corrente(
-            &chrono::NaiveDate::from_ymd_opt(2026, 10, 19).unwrap(),
+            &ymd(2026, 10, 19).unwrap(),
         ));
         // Da mercoledì a martedì della settimana dopo: due settimane.
         assert_eq!(period_weeks(monday + 2, monday + 8), [monday, monday + 7]);
@@ -688,11 +688,11 @@ mod tests {
     /// le ore pianificate; negative se oltre la capacità.
     #[test]
     fn free_hours_are_future_capacity_minus_planned() {
-        use crate::date_utils::dates::{local_to_days, primo_giorno_settimana_corrente};
+        use crate::date_utils::dates::{local_to_days, primo_giorno_settimana_corrente, ymd};
         use crate::single_dev_utils::single_dev::WeekId;
         use crate::single_effort_utils::single_effort::Effort;
         let monday = local_to_days(&primo_giorno_settimana_corrente(
-            &chrono::NaiveDate::from_ymd_opt(2026, 10, 19).unwrap(),
+            &ymd(2026, 10, 19).unwrap(),
         ));
         let mut app = App::new();
         let mario = app.workers.add("Mario");

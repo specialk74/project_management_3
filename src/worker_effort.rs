@@ -10,8 +10,6 @@
 
 use std::collections::HashMap;
 
-use chrono::Datelike;
-
 use crate::app::App;
 use crate::date_utils::dates::{days_to_local, local_to_days, primo_giorno_settimana_corrente};
 use crate::project_utils::project::ProjectId;
@@ -170,18 +168,6 @@ pub fn spans<K: PartialEq>(weeks: &[i32], key: impl Fn(i32) -> K) -> Vec<(K, usi
     out
 }
 
-/// Anno del lunedì della settimana.
-pub fn year_of(week: i32) -> i32 {
-    days_to_local(week).year()
-}
-
-/// (anno, mese 1–12) del lunedì della settimana: una settimana a cavallo di due
-/// mesi sta nel mese del suo lunedì, come l'etichetta della griglia.
-pub fn month_of(week: i32) -> (i32, u32) {
-    let d = days_to_local(week);
-    (d.year(), d.month())
-}
-
 /// Giorno del mese del lunedì, a due cifre («02»).
 pub fn day_label(week: i32) -> String {
     format!("{:02}", days_to_local(week).day())
@@ -247,7 +233,7 @@ pub fn build(app: &App, projects: &[ProjectId], weeks: &[i32]) -> Vec<WeWorker> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::date_utils::dates::current_monday_days;
+    use crate::date_utils::dates::{current_monday_days, month_of, year_of, ymd};
     use crate::single_effort_utils::single_effort::Effort;
 
     /// Grafico: ferie, malattia e max 0 interrompono le linee; i tratti
@@ -292,7 +278,7 @@ mod tests {
     #[test]
     fn spans_group_consecutive_weeks_by_year_and_month() {
         // Lunedì 2026-11-23, 30, 2026-12-07, …, 2027-01-04.
-        let d = |y, m, dd| local_to_days(&chrono::NaiveDate::from_ymd_opt(y, m, dd).unwrap());
+        let d = |y, m, dd| local_to_days(&ymd(y, m, dd).unwrap());
         let ws: Vec<i32> = (0..7).map(|i| d(2026, 11, 23) + 7 * i).collect();
         assert_eq!(spans(&ws, year_of), vec![(2026, 0, 5), (2027, 6, 6)]);
         assert_eq!(

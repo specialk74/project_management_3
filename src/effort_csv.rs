@@ -16,7 +16,6 @@ use crate::date_utils::dates::days_to_local;
 use crate::project_utils::project::{ProjectId, ProjectStatus};
 use crate::worker_matrix::week_overlaps;
 use crate::workers_utils::worker::WORKER_ID_ZERO;
-use chrono::Datelike;
 
 /// Separatore di campo.
 pub const SEP: char = ';';
@@ -140,7 +139,7 @@ pub fn csv_text<R: AsRef<[String]>>(header: &[&str], rows: &[R]) -> String {
 pub fn week_fields(days: i32) -> [String; 3] {
     let date = days_to_local(days);
     [
-        date.format("%Y-%m-%d").to_string(),
+        date.strftime("%Y-%m-%d").to_string(),
         date.year().to_string(),
         date.month().to_string(),
     ]
@@ -177,7 +176,7 @@ mod tests {
         app.projects.add_dev(p, be);
         // Lunedì 2026-01-05.
         let monday = crate::date_utils::dates::local_to_days(
-            &chrono::NaiveDate::from_ymd_opt(2026, 1, 5).unwrap(),
+            &crate::date_utils::dates::ymd(2026, 1, 5).unwrap(),
         );
         let wk = |i: i32| WeekId((monday + 7 * i) as usize);
         app.projects.add_effort(p, fe, wk(0), mario, Effort(10));

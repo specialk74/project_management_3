@@ -235,14 +235,14 @@ pub(crate) fn worker_assigned_hours(app: &App, wid: WorkerId, weeks: &[i32]) -> 
 /// Settimane su cui `worker_remaining_hours` conta le ore rimanenti di `year`:
 /// dall'attuale se `year` è l'anno corrente, altrimenti tutto l'anno.
 pub(crate) fn remaining_weeks(app: &App, year: i32, this_week: i32) -> Vec<i32> {
-    let start = if year == days_to_local(this_week).year() {
+    let start = if year == year_of(this_week) {
         this_week
     } else {
         i32::MIN // nessun limite inferiore: tutte le settimane dell'anno
     };
     weeks_vec(app)
         .into_iter()
-        .filter(|w| *w >= start && days_to_local(*w).year() == year)
+        .filter(|w| *w >= start && year_of(*w) == year)
         .collect()
 }
 
@@ -464,7 +464,7 @@ pub(crate) fn draw_left_footer(
                 .on_hover_text(remaining_tooltip(
                     name,
                     year,
-                    year == days_to_local(state.this_week).year(),
+                    year == year_of(state.this_week),
                     only_null,
                     counted,
                     remaining,

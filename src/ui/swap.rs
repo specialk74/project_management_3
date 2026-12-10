@@ -221,12 +221,10 @@ fn visible_workers(app: &App) -> Vec<(WorkerId, String)> {
 
 /// Un calendario della finestra, legato a `day` (giorni).
 fn date_field(ui: &mut egui::Ui, salt: &str, day: &mut i32, enabled: bool) {
-    let mut date = days_to_jiff(*day);
+    let mut date = days_to_local(*day);
     let r = ui.add_enabled(enabled, egui_extras::DatePickerButton::new(&mut date).id_salt(salt).format("%Y-%m-%d"));
-    if r.changed()
-        && let Some(d) = jiff_to_days(date)
-    {
-        *day = d;
+    if r.changed() {
+        *day = local_to_days(&date);
     }
 }
 

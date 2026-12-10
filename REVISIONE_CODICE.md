@@ -20,7 +20,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
 | Righe Rust | ~28.000 | ~53.000 |
 | Warning `cargo build` | 82 | **0** |
 | Warning `cargo clippy` | ~135 | **0** (anche sui test) |
-| Test | 275 verdi | 490 verdi |
+| Test | 275 verdi | 491 verdi |
 
 ## Ordine consigliato
 
@@ -32,7 +32,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
    5a: B2–B7 (duplicati) · 5b: C3–C5 (ottimizzazioni)~~ ✅ fatto
 6. ~~**B1, B9, E1–E3** — riordino~~ ✅ fatto
 7. ~~**B10** — a parte: la modifica più invasiva~~ ✅ fatto
-8. **A13** — migrazione da chrono a jiff: aperta, da valutare
+8. **A13** — migrazione da chrono a jiff: fatta il 2026-12-10, in attesa della prova a mano
 9. ~~**A14, B11–B13**~~ ✅ fatto · **E5** — proposta, da approvare
 10. ~~**A15** — aggiornamento printpdf 0.13.0~~ ✅ fatto
 11. ~~**A16** — aggiornamento egui 0.38 (+ jiff 1.0)~~ ✅ fatto
@@ -212,7 +212,19 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
   1.0.3; nessuna modifica al codice, build e clippy 0 warning, 479 test verdi.
   Restano le prove a mano elencate sopra.)_
 
-- [ ] **A13. Migrazione da `chrono` a `jiff`** (da valutare, non approvata).
+- [ ] **A13. Migrazione da `chrono` a `jiff`** — **approvata e applicata il
+  2026-12-10; resta la prova a mano dell'utente** prima di spuntarla.
+  _Fatto: chrono tolto da `Cargo.toml` e dal lock; tutto il programma usa
+  `jiff::civil::Date`. `date_utils::picker` è sparito (il calendario usa lo
+  stesso tipo); in `dates.rs` nuovi `ymd`, `year_of` e `month_of`, che
+  sostituiscono i doppioni di `worker_effort.rs` e `demand.rs`. `add_months`
+  del PDF usa l'aritmetica di jiff. **Confronto prima/dopo** sul file dati
+  reale: CSV, SVG, PDF e minuta (89 file) e le date dal 1887 al 2298 identici
+  byte per byte; «oggi» verificato con tre fusi orari. Unica differenza: date
+  oltre l'anno 9999 non più accettate. Build e clippy 0 warning, 491 test
+  verdi. Da provare a mano: date picker, date in griglia e footer, settimana
+  corrente; su Windows anche data e ora locali (nome dei file esportati).
+  L'analisi qui sotto è quella scritta prima di procedere._
   `cargo audit` del 2026-11-17 segnala **chrono 0.4.45 «non più mantenuto»**
   (RUSTSEC-2026-0543, del 2026-09-14, nessuna versione che lo risolva). Per ora
   funziona e non ha vulnerabilità note: il rischio è solo che i bug futuri non
@@ -724,3 +736,7 @@ con il loro numero originale (M = `MIGLIORAMENTI.md`).
   versioni ritirate di serde e printpdf. Restano gli stessi 6 avvisi «non più
   mantenuto». Nessuna dipendenza diretta fuori range. Build e clippy 0 warning,
   490 test verdi. README allineato (versioni, numero di test).
+- **2026-12-10** — **A13** applicata: via chrono, date solo con jiff 1.1.1; tolto
+  `date_utils::picker`. Export sul file reale identici prima e dopo (vedi A13).
+  Build e clippy 0 warning, 491 test verdi; avvisi di `cargo audit` da 6 a 5.
+  In attesa della prova a mano.

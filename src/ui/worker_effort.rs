@@ -7,7 +7,7 @@
 //! l'export PDF.
 
 use super::*;
-use crate::worker_effort::{WeWorker, WeekMark, day_label, month_of, spans, year_of};
+use crate::worker_effort::{WeWorker, WeekMark, day_label, spans};
 
 /// Larghezza della colonna progetto × dev.
 const WE_LABEL_W: f32 = 160.0;
@@ -85,11 +85,8 @@ fn workers_combo(ui: &mut egui::Ui, app: &App, set: &mut std::collections::BTree
 /// Periodo di default: dalla settimana corrente a un anno da oggi (stesso
 /// giorno dell'anno prossimo).
 pub(crate) fn default_range() -> (i32, i32) {
-    let today = today();
-    let to = today
-        .checked_add_months(chrono::Months::new(12))
-        .map_or(today_days() + 365, |d| local_to_days(&d));
-    (current_monday_days(), to)
+    let to = today().saturating_add(jiff::Span::new().years(1));
+    (current_monday_days(), local_to_days(&to))
 }
 
 /// Altezza del grafico sopra la tabella e margini interni (sopra e sotto).
@@ -391,16 +388,14 @@ pub(crate) fn worker_effort_window(
             ui.horizontal(|ui| {
                 let picker = |ui: &mut egui::Ui, label: &str, salt: &str, day: &mut i32| -> bool {
                     ui.label(egui::RichText::new(label).strong());
-                    let mut date = days_to_jiff(*day);
+                    let mut date = days_to_local(*day);
                     let r = ui.add(
                         egui_extras::DatePickerButton::new(&mut date)
                             .id_salt(salt)
                             .format("%Y-%m-%d"),
                     );
-                    if r.changed()
-                        && let Some(d) = jiff_to_days(date)
-                    {
-                        *day = d;
+                    if r.changed() {
+                        *day = local_to_days(&date);
                         return true;
                     }
                     false
@@ -522,7 +517,7 @@ mod tests {
         let fe = app.devs.add("Frontend");
         let p = app.projects.add("Progetto", Some("ABC"), None);
         // Tre settimane a cavallo dell'anno: lun 21/12/2026, 28/12, 4/1/2027.
-        let d = |y, m, dd| local_to_days(&chrono::NaiveDate::from_ymd_opt(y, m, dd).unwrap());
+        let d = |y, m, dd| local_to_days(&ymd(y, m, dd).unwrap());
         let first = d(2026, 12, 21);
         app.projects.add_effort(p, fe, WeekId(first as usize), alice, Effort(12));
         app.projects.add_effort(p, fe, WeekId((first + 14) as usize), alice, Effort(0));
@@ -724,9 +719,11 @@ mod tests {
     fn default_period_goes_from_this_week_to_one_year_from_today() {
         let (from, to) = default_range();
         assert_eq!(from, current_monday_days());
-        let next_year = today().with_year(today().year() + 1).map(|d| local_to_days(&d));
-        // Il 29/2 non esiste l'anno dopo: `checked_add_months` va al 28/2.
-        assert!(next_year.is_none_or(|d| d == to), "{to}");
+        // Stesso giorno dell'anno prossimo; il 29/2 non esiste e diventa 28/2.
+        let (y, m) = month_of(today_days());
+        let d = today().day() as u32;
+        let next_year = ymd(y + 1, m, d).unwrap_or_else(|| ymd(y + 1, 2, 28).unwrap());
+        assert_eq!(local_to_days(&next_year), to);
         assert!((365..=366).contains(&(to - today_days())));
     }
 
@@ -816,7 +813,7 @@ mod tests {
     #[test]
     fn years_combo_sets_the_period_and_manual_change_clears_it() {
         let mut app = App::new();
-        let d = |y, m, dd| local_to_days(&chrono::NaiveDate::from_ymd_opt(y, m, dd).unwrap());
+        let d = |y, m, dd| local_to_days(&ymd(y, m, dd).unwrap());
         app.projects.add("Progetto", Some("ABC"), Some(WeekId(d(2026, 3, 2) as usize)));
         let mut state = UiState {
             show_worker_effort: true,

@@ -7,13 +7,13 @@
 //! - una riga per ogni dev con effort, barra colorata (colore del dev) che va
 //!   dalla prima all'ultima settimana con effort, con etichetta date a fine barra.
 
-use chrono::{Datelike, NaiveDate};
+use jiff::{ToSpan, civil::Date};
 use printpdf::*;
 
 use crate::app::App;
 use crate::date_utils::dates::{
-    current_monday_days, days_to_local, local_to_days, primo_giorno_settimana_corrente, today,
-    today_days,
+    current_monday_days, days_to_local, local_to_days, month_of,
+    primo_giorno_settimana_corrente, today, today_days, year_of, ymd,
 };
 use crate::dev_utils::dev::DevId;
 use crate::milestones::{MilestoneId, MilestoneScope};
@@ -229,28 +229,13 @@ fn u32_rgb(c: u32) -> (f32, f32, f32) {
 
 // --- Helper date ------------------------------------------------------------
 
-fn day_to_date(days: i32) -> NaiveDate {
+fn day_to_date(days: i32) -> Date {
     days_to_local(days)
 }
 
-/// Primo giorno del mese di `d`.
-fn month_start(d: NaiveDate) -> NaiveDate {
-    NaiveDate::from_ymd_opt(d.year(), d.month(), 1).unwrap()
-}
-
-/// `d` con `n` mesi aggiunti (gestisce l'overflow di anno; clampa il giorno).
-fn add_months(d: NaiveDate, n: i32) -> NaiveDate {
-    let total = (d.year() * 12 + d.month() as i32 - 1) + n;
-    let year = total.div_euclid(12);
-    let month = total.rem_euclid(12) as u32 + 1;
-    // Giorno clampato all'ultimo valido del mese di destinazione.
-    let mut day = d.day();
-    loop {
-        if let Some(nd) = NaiveDate::from_ymd_opt(year, month, day) {
-            return nd;
-        }
-        day -= 1;
-    }
+/// `d` con `n` mesi aggiunti (giorno limitato all'ultimo del mese di arrivo).
+fn add_months(d: Date, n: i32) -> Date {
+    d.saturating_add(n.months())
 }
 
 /// Altezza in più (mm) di una riga dev con le date sotto i tratti: due righe di
@@ -264,7 +249,7 @@ const SEG_DATE_LINE: f32 = 2.0;
 /// richiesto, segue la stessa regola dell'etichetta a destra — solo sulla fine
 /// se le due date sono nello stesso anno.
 fn segment_dates(start: i32, end: i32, show_year: bool) -> (String, String) {
-    let same_year = day_to_date(start).year() == day_to_date(end).year();
+    let same_year = year_of(start) == year_of(end);
     let first = if same_year {
         short_date(start)
     } else {
@@ -287,7 +272,7 @@ fn short_date(days: i32) -> String {
 /// ha chiesto l'anno (`ExportOptions::show_year`).
 fn dev_date(days: i32, show_year: bool) -> String {
     if show_year {
-        let y = day_to_date(days).year().rem_euclid(100);
+        let y = year_of(days).rem_euclid(100);
         format!("{} '{y:02}", short_date(days))
     } else {
         short_date(days)
@@ -298,7 +283,7 @@ fn dev_date(days: i32, show_year: bool) -> String {
 /// nello stesso anno l'anno compare solo nella fine («Sep 21 - Oct 9 '26»),
 /// altrimenti in entrambe («Dec 14 '26 - Jan 8 '27»).
 fn dev_range(start: i32, end: i32, show_year: bool) -> String {
-    let same_year = day_to_date(start).year() == day_to_date(end).year();
+    let same_year = year_of(start) == year_of(end);
     let from = if same_year {
         short_date(start)
     } else {
@@ -1000,8 +985,8 @@ fn page_shapes(
     // (`x_of` limita già al riquadro del grafico).
     let (axis_start, axis_end) = window.unwrap_or_else(|| {
         (
-            local_to_days(&month_start(day_to_date(min_day))),
-            local_to_days(&add_months(month_start(day_to_date(max_day)), 1)),
+            local_to_days(&day_to_date(min_day).first_of_month()),
+            local_to_days(&add_months(day_to_date(max_day).first_of_month(), 1)),
         )
     });
     let span = (axis_end - axis_start).max(1) as f32;
@@ -1026,14 +1011,14 @@ fn page_shapes(
     }
 
     // --- Asse dei mesi ------------------------------------------------------
-    let mut m = month_start(day_to_date(axis_start));
+    let mut m = day_to_date(axis_start).first_of_month();
     let mut idx = 0usize;
     // Primo e ultimo mese col nome scritto: gli anni ai lati si riferiscono a
     // quelli. Con un periodo scelto a mano l'asse parte e finisce sulle
     // settimane intere, quindi può iniziare con pochi giorni del mese prima
     // (troppo stretti per l'etichetta): l'anno di quel ritaglio sarebbe
     // fuorviante («2025 · Jan Feb…» per un periodo che inizia a gennaio 2026).
-    let mut labeled: Option<(NaiveDate, NaiveDate)> = None;
+    let mut labeled: Option<(Date, Date)> = None;
     loop {
         let cell_x0 = x_of(local_to_days(&m));
         let next = add_months(m, 1);
@@ -1077,8 +1062,8 @@ fn page_shapes(
     let (year_l, year_r) = match labeled {
         Some((first, last)) => (first.year(), last.year()),
         None => (
-            month_start(day_to_date(axis_start)).year(),
-            add_months(month_start(day_to_date(axis_end)), -1).year(),
+            day_to_date(axis_start).first_of_month().year(),
+            add_months(day_to_date(axis_end).first_of_month(), -1).year(),
         ),
     };
     let axis_mid = (AXIS_BOT + AXIS_TOP) / 2.0 - 1.8;
@@ -1862,7 +1847,7 @@ fn gantt_pdf(
     opts: &ExportOptions,
     keep: impl Fn(ProjectId, bool) -> bool,
 ) -> Option<Vec<u8>> {
-    let created = today().format(US_DATE).to_string();
+    let created = today().strftime(US_DATE).to_string();
     let today = today_days();
     let dev_info = dev_info_map(app);
     let pages: Vec<Vec<Shape>> = app
@@ -1915,7 +1900,7 @@ pub fn build_pdf_project_fmt(
     devs: &[(DevId, DevBar)],
     opts: &ExportOptions,
 ) -> Option<Vec<u8>> {
-    let created = today().format(US_DATE).to_string();
+    let created = today().strftime(US_DATE).to_string();
     let today = today_days();
     let dev_info = dev_info_map(app);
     let name = project_name(app, proj);
@@ -2115,8 +2100,8 @@ fn trend_page_shapes(
     }
     let min_day = *days.iter().min().unwrap();
     let max_day = *days.iter().max().unwrap();
-    let axis_start = local_to_days(&month_start(day_to_date(min_day)));
-    let axis_end = local_to_days(&add_months(month_start(day_to_date(max_day)), 1));
+    let axis_start = local_to_days(&day_to_date(min_day).first_of_month());
+    let axis_end = local_to_days(&add_months(day_to_date(max_day).first_of_month(), 1));
     let span = (axis_end - axis_start).max(1) as f32;
     let x_of = |d: i32| -> f32 {
         (CHART_X0 + (d - axis_start) as f32 / span * (CHART_X1 - CHART_X0))
@@ -2230,7 +2215,7 @@ fn trend_page_shapes(
     }
 
     // --- Griglia X (mesi) + etichette -----------------------------------------
-    let mut m = month_start(day_to_date(axis_start));
+    let mut m = day_to_date(axis_start).first_of_month();
     let mut first = true;
     loop {
         let mx = x_of(local_to_days(&m));
@@ -2436,7 +2421,7 @@ fn trend_page_shapes(
 /// PDF dell'andamento nel tempo: una pagina per progetto (con dati), linee
 /// presunta/dichiarata per dev e progetto. `None` se nessun progetto ha dati.
 pub fn build_trend_pdf(app: &App, projects: &[ProjectId]) -> Option<Vec<u8>> {
-    let created = today().format(US_DATE).to_string();
+    let created = today().strftime(US_DATE).to_string();
     let now = today();
     let today = local_to_days(&now);
     let today_week = local_to_days(&primo_giorno_settimana_corrente(&now));
@@ -2487,13 +2472,13 @@ impl ReportDev {
 /// l'inizio cade entro quell'anno e la fine in un anno successivo (stesso
 /// criterio della colonna gialla di fine anno in griglia). `None` altrimenti.
 fn report_year_end(app: &App, proj: ProjectId, today: i32) -> Option<(i32, i32)> {
-    let year = day_to_date(today).year();
-    let start_y = day_to_date(app.projects.get_project_start_week(proj)?.0 as i32).year();
-    let end_y = day_to_date(app.projects.get_project_end_week(proj)?.0 as i32).year();
+    let year = year_of(today);
+    let start_y = year_of(app.projects.get_project_start_week(proj)?.0 as i32);
+    let end_y = year_of(app.projects.get_project_end_week(proj)?.0 as i32);
     if !(start_y <= year && end_y > year) {
         return None;
     }
-    let dec31 = NaiveDate::from_ymd_opt(year, 12, 31)?;
+    let dec31 = ymd(year, 12, 31)?;
     Some((year, local_to_days(&dec31)))
 }
 
@@ -2540,7 +2525,7 @@ fn report_devs(app: &App, proj: ProjectId, dev_info: &DevInfo, today: i32) -> Ve
 fn report_date(w: Option<WeekId>) -> String {
     w.map_or_else(
         || "—".to_string(),
-        |w| day_to_date(w.0 as i32).format(US_DATE).to_string(),
+        |w| day_to_date(w.0 as i32).strftime(US_DATE).to_string(),
     )
 }
 
@@ -2818,7 +2803,7 @@ pub fn build_report_pdf(app: &App, projects: &[ProjectId]) -> Option<Vec<u8>> {
     if projects.is_empty() {
         return None;
     }
-    let created = today().format(US_DATE).to_string();
+    let created = today().strftime(US_DATE).to_string();
     let today = today_days();
     let dev_info = dev_info_map(app);
 
@@ -2852,7 +2837,7 @@ const MATRIX_SEP_W: f32 = 0.6;
 
 /// Etichetta data dell'intervallo: `10/17/2026`, con «(today)» se è oggi.
 fn matrix_date(day: i32, today: i32) -> String {
-    let s = day_to_date(day).format(US_DATE).to_string();
+    let s = day_to_date(day).strftime(US_DATE).to_string();
     if day == today {
         format!("{s} (today)")
     } else {
@@ -3433,7 +3418,7 @@ pub fn build_matrix_pdf(
     if m.workers.is_empty() || m.rows.is_empty() {
         return None;
     }
-    let created = today().format(US_DATE).to_string();
+    let created = today().strftime(US_DATE).to_string();
     let today = today_days();
     let pages = matrix_pages(app, m, from, to, years, &categories, today, &created);
     pdf_document("Projects x workers", &pages)
@@ -3550,7 +3535,7 @@ fn worker_effort_pages(
     this_week: i32,
     created: &str,
 ) -> Vec<Vec<Shape>> {
-    use crate::worker_effort::{WeekMark, day_label, month_of, spans, year_of};
+    use crate::worker_effort::{WeekMark, day_label, spans};
     let blocks: Vec<std::ops::Range<usize>> = (0..weeks.len())
         .step_by(we_weeks_per_page().max(1))
         .map(|a| a..(a + we_weeks_per_page().max(1)).min(weeks.len()))
@@ -3791,12 +3776,12 @@ pub fn build_worker_effort_pdf(
     from: i32,
     to: i32,
 ) -> Option<Vec<u8>> {
-    let created = today().format(US_DATE).to_string();
+    let created = today().strftime(US_DATE).to_string();
     let subtitle = format!(
         "From {} to {} · empty = not assigned · blue = vacation, red = sick leave · \
          total red = over max hours, orange = under 80% · yellow = no hours",
-        day_to_date(from).format(US_DATE),
-        day_to_date(to).format(US_DATE)
+        day_to_date(from).strftime(US_DATE),
+        day_to_date(to).strftime(US_DATE)
     );
     let this_week = current_monday_days();
     let pages: Vec<Vec<Shape>> = data
@@ -4068,7 +4053,7 @@ pub fn build_demand_pdf(
         return None;
     }
     let subtitle = pies_subtitle(app, from, to, years, categories, devs, priorities, statuses);
-    let created = today().format(US_DATE).to_string();
+    let created = today().strftime(US_DATE).to_string();
     pdf_document("Demand and capacity by dev", &demand_pages(app, data, &subtitle, &created))
 }
 
@@ -4833,7 +4818,7 @@ pub fn build_pies_pdf(
 ) -> Option<Vec<u8>> {
     let subtitle = pies_subtitle(app, from, to, years, categories, devs, priorities, statuses);
     let split = crate::worker_pies::split_shown(to, current_monday_days());
-    let created = self::today().format(US_DATE).to_string();
+    let created = self::today().strftime(US_DATE).to_string();
     let pages: Vec<Vec<Shape>> = pies
         .iter()
         .filter(|p| p.total > 0)
@@ -5018,7 +5003,7 @@ mod tests {
         let few = crate::demand::DemandData { rows: data.rows[..14].to_vec(), ..build(now.0 as i32 + 364) };
         assert_eq!(demand_pages(&app, &few, "sub", "created").len(), 1, "un anno e 14 dev: una pagina");
         let t = texts(&pages[0]);
-        let (y, m) = crate::demand::month_of_day(now.0 as i32);
+        let (y, m) = crate::date_utils::dates::month_of(now.0 as i32);
         let month = format!("{} '{:02}", MONTHS_EN[m as usize - 1], y % 100);
         let title = format!("Demand and capacity by dev (1/{})", pages.len());
         for s in [title.as_str(), "sub", "capacity not declared", "Dev", "Dev00", month.as_str(), "Overdue", "Total", "8h", "8", "5", "created"] {
@@ -5049,7 +5034,7 @@ mod tests {
         app.workers.add("Luigi");
         let fe = app.devs.add("Frontend");
         let p = app.projects.add("x", Some("P1"), None);
-        let d = |y, m, dd| local_to_days(&NaiveDate::from_ymd_opt(y, m, dd).unwrap());
+        let d = |y, m, dd| local_to_days(&ymd(y, m, dd).unwrap());
         let first = d(2026, 12, 21);
         app.projects.add_effort(p, fe, WeekId(first as usize), mario, Effort(12));
         app.projects.add_effort(p, fe, WeekId((first + 7) as usize), mario, Effort(0));
@@ -5652,7 +5637,7 @@ mod tests {
     /// l'intervallo.
     #[test]
     fn matrix_subtitle_lists_selected_years() {
-        let d = |y, m, dd| local_to_days(&NaiveDate::from_ymd_opt(y, m, dd).unwrap());
+        let d = |y, m, dd| local_to_days(&ymd(y, m, dd).unwrap());
         let (from, to, today) = (d(2024, 1, 1), d(2026, 12, 31), d(2026, 10, 17));
         assert_eq!(
             matrix_subtitle(from, to, today, &[], &[]),
@@ -5745,7 +5730,7 @@ mod tests {
     /// l'anno: nessuna scomposizione.
     #[test]
     fn report_year_split_only_for_projects_crossing_year_end() {
-        let day = |y, m, d| local_to_days(&NaiveDate::from_ymd_opt(y, m, d).unwrap());
+        let day = |y, m, d| local_to_days(&ymd(y, m, d).unwrap());
         let wk = |y, m, d| WeekId(day(y, m, d) as usize);
         // Settimane (lunedì) del 2026 attorno a oggi e a fine anno.
         let (w_past, w_oct, w_dec, w_jan) = (
@@ -6136,7 +6121,7 @@ mod tests {
     /// Caso reale: progetto «OVT 3» esportato da gennaio 2026 ad agosto 2027.
     #[test]
     fn year_labels_follow_the_first_and_last_readable_month() {
-        let d = |y, m, dd| local_to_days(&NaiveDate::from_ymd_opt(y, m, dd).unwrap());
+        let d = |y, m, dd| local_to_days(&ymd(y, m, dd).unwrap());
         let mut app = App::new();
         let pid = app
             .projects
@@ -6152,7 +6137,7 @@ mod tests {
             ..Default::default()
         };
         let window = opts.window().unwrap();
-        assert_eq!(day_to_date(window.0), NaiveDate::from_ymd_opt(2025, 12, 29).unwrap());
+        assert_eq!(day_to_date(window.0), ymd(2025, 12, 29).unwrap());
 
         let svg = build_svg_project(&app, pid, &[dev], BarFormat::Continuous, &opts).unwrap();
         assert!(svg.contains(">2026<"), "anno a sinistra: quello di Jan 2026");
@@ -6630,7 +6615,7 @@ mod tests {
     /// Inizio e fine in anni diversi: l'anno compare in entrambe le date.
     #[test]
     fn dev_range_shows_both_years_across_new_year() {
-        let d = |y, m, dd| local_to_days(&NaiveDate::from_ymd_opt(y, m, dd).unwrap());
+        let d = |y, m, dd| local_to_days(&ymd(y, m, dd).unwrap());
         assert_eq!(dev_range(d(2026, 12, 14), d(2027, 1, 8), true), "Dec 14 '26 - Jan 8 '27");
         assert_eq!(dev_range(d(2026, 9, 21), d(2026, 10, 9), true), "Sep 21 - Oct 9 '26");
         assert_eq!(dev_range(d(2026, 12, 14), d(2027, 1, 8), false), "Dec 14 - Jan 8");
@@ -6640,7 +6625,7 @@ mod tests {
     /// quindi un effort in una sola settimana mostra «lunedì - venerdì».
     #[test]
     fn dev_label_ends_on_friday_of_last_week() {
-        let monday = local_to_days(&NaiveDate::from_ymd_opt(2026, 9, 21).unwrap());
+        let monday = local_to_days(&ymd(2026, 9, 21).unwrap());
         let mut app = App::new();
         let pid = app.projects.add("Prog", Some("ABC"), Some(WeekId(monday as usize - 14)));
         app.projects
@@ -6700,7 +6685,7 @@ mod tests {
 
         let off = texts(&page(false));
         let on = texts(&page(true));
-        let y = format!("'{:02}", day_to_date(20007).year() % 100);
+        let y = format!("'{:02}", year_of(20007) % 100);
         let dated: Vec<_> = on.iter().filter(|t| t.contains(" - ")).collect();
         assert_eq!(dated.len(), 1, "una sola etichetta date: {on:?}");
         assert_eq!(
@@ -6826,7 +6811,7 @@ mod tests {
     /// flag è ignorato.
     #[test]
     fn segment_dates_go_below_each_run() {
-        let d = |m, dd| local_to_days(&NaiveDate::from_ymd_opt(2026, m, dd).unwrap());
+        let d = |m, dd| local_to_days(&ymd(2026, m, dd).unwrap());
         let mut app = App::new();
         let pid = app
             .projects
@@ -6875,7 +6860,7 @@ mod tests {
     /// dev non cambiano.
     #[test]
     fn dates_can_be_hidden_per_dev() {
-        let d = |m, dd| local_to_days(&NaiveDate::from_ymd_opt(2026, m, dd).unwrap());
+        let d = |m, dd| local_to_days(&ymd(2026, m, dd).unwrap());
         let mut app = App::new();
         let pid = app
             .projects

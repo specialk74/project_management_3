@@ -330,7 +330,7 @@ fn bulk_fill_window_shows_the_end_date_of_the_weeks() {
         });
         texts = drawn_texts(&out);
     }
-    let end = days_to_local(start + 14).format("%Y-%m-%d").to_string();
+    let end = days_to_local(start + 14).strftime("%Y-%m-%d").to_string();
     assert!(texts.iter().any(|t| t == "oppure fino al:"), "{texts:?}");
     assert!(texts.iter().any(|t| t.starts_with(&end)), "{end}: {texts:?}");
 }
@@ -1348,14 +1348,14 @@ fn remaining_hours_follow_the_year_and_the_null_filter() {
     let alice = app.workers.add("Alice");
     let weeks = weeks_vec(&app);
     let this_week = weeks[3];
-    let year = days_to_local(this_week).year();
+    let year = year_of(this_week);
     // anno corrente: dalla settimana corrente in poi, solo settimane dell'anno
     let cur = remaining_weeks(&app, year, this_week);
-    assert!(cur.iter().all(|w| *w >= this_week && days_to_local(*w).year() == year));
+    assert!(cur.iter().all(|w| *w >= this_week && year_of(*w) == year));
     assert_eq!(cur.first(), Some(&this_week));
     // anno successivo: tutto l'anno, anche prima di `this_week` nel calendario
     let next = remaining_weeks(&app, year + 1, this_week);
-    assert!(!next.is_empty() && next.iter().all(|w| days_to_local(*w).year() == year + 1));
+    assert!(!next.is_empty() && next.iter().all(|w| year_of(*w) == year + 1));
 
     let full = worker_remaining_hours(&app, alice, &cur, false);
     assert_eq!(full, cur.len() as i32 * DEFAULT_MAX_HOURS as i32);
@@ -1747,7 +1747,7 @@ fn header_and_footer_paint_the_highlighted_date_and_worker() {
         })
         .collect();
     let date = primo_giorno_settimana_corrente(&days_to_local(week))
-        .format("%y-%m-%d")
+        .strftime("%y-%m-%d")
         .to_string();
     // Data: in alto e nel footer, due passate (grassetto) ciascuna.
     assert_eq!(yellow.iter().filter(|t| **t == date).count(), 4, "{yellow:?}");
@@ -2726,7 +2726,7 @@ fn multiple_milestones_can_share_a_week() {
 
 /// Numero di giorno (WeekId) del lunedì della settimana che contiene la data.
 fn week_of(y: i32, m: u32, d: u32) -> i32 {
-    let date = chrono::NaiveDate::from_ymd_opt(y, m, d).unwrap();
+    let date = ymd(y, m, d).unwrap();
     local_to_days(&primo_giorno_settimana_corrente(&date))
 }
 
@@ -2803,7 +2803,7 @@ fn month_tint_center_is_the_band_under_the_label() {
 /// il confine d'anno cade in un punto noto.
 fn app_spanning(from: (i32, u32, u32), to: (i32, u32, u32)) -> App {
     let day = |(y, m, d): (i32, u32, u32)| {
-        local_to_days(&chrono::NaiveDate::from_ymd_opt(y, m, d).unwrap()) as usize
+        local_to_days(&ymd(y, m, d).unwrap()) as usize
     };
     let mut app = App::new();
     app.start_week = WeekId(day(from));
@@ -2876,7 +2876,7 @@ fn year_boundary_splits_groups_and_inserts_a_canary_column() {
     for c in &cols {
         let years: HashSet<i32> = col_weeks(c)
             .iter()
-            .map(|w| days_to_local(*w).year())
+            .map(|w| year_of(*w))
             .collect();
         assert!(
             years.len() <= 1,
@@ -3574,7 +3574,7 @@ fn move_devs_window_shows_start_and_end_and_typing_replaces_the_weeks() {
         )),
         ..Default::default()
     };
-    let date = |w: usize| days_to_local(w as i32).format("%Y-%m-%d").to_string();
+    let date = |w: usize| days_to_local(w as i32).strftime("%Y-%m-%d").to_string();
     let mut actions = Vec::new();
     let mut button = None;
     let mut first_texts = Vec::new();

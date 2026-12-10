@@ -19,11 +19,11 @@ pub(crate) fn saturation_columns(app: &App, monthly: bool) -> Vec<SatCol> {
     let mut out: Vec<SatCol> = Vec::new();
     for w in weeks_vec(app) {
         let d = primo_giorno_settimana_corrente(&days_to_local(w));
-        let year = d.year();
+        let year = d.year() as i32;
         if !monthly {
             out.push(SatCol {
                 year,
-                label: d.format("%m-%d").to_string(),
+                label: d.strftime("%m-%d").to_string(),
                 full: week_label(w),
                 weeks: vec![w],
             });
@@ -585,9 +585,9 @@ mod tests {
         let weekly = saturation_columns(&app, false);
         let first = &weekly[0];
         let d = primo_giorno_settimana_corrente(&days_to_local(first.weeks[0]));
-        assert_eq!(first.label, d.format("%m-%d").to_string());
-        assert_eq!(first.full, d.format("%y-%m-%d").to_string());
-        assert_eq!(first.year, d.year());
+        assert_eq!(first.label, d.strftime("%m-%d").to_string());
+        assert_eq!(first.full, d.strftime("%y-%m-%d").to_string());
+        assert_eq!(first.year, d.year() as i32);
         assert!(weekly.iter().all(|c| c.label.len() == 5), "solo mm-dd");
 
         let monthly = saturation_columns(&app, true);

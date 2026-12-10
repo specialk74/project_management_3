@@ -9,11 +9,9 @@
 
 use std::collections::BTreeSet;
 
-use chrono::Datelike;
-
 use crate::app::App;
 use crate::categories::CategoryId;
-use crate::date_utils::dates::days_to_local;
+use crate::date_utils::dates::{days_to_local, month_of};
 use crate::dev_utils::dev::DevId;
 use crate::priorities::PriorityId;
 use crate::project_utils::project::{ProjectId, ProjectStatus};
@@ -162,16 +160,10 @@ impl DemandData {
     }
 }
 
-/// Mese (anno, mese) del giorno `days`.
-pub fn month_of_day(days: i32) -> (i32, u32) {
-    let d = days_to_local(days);
-    (d.year(), d.month())
-}
-
 /// I mesi da quello di `from` a quello di `to` (inclusi).
 pub fn months(from: i32, to: i32) -> Vec<(i32, u32)> {
-    let (mut y, mut m) = month_of_day(from);
-    let last = month_of_day(to);
+    let (mut y, mut m) = month_of(from);
+    let last = month_of(to);
     let mut out = Vec::new();
     while (y, m) <= last {
         out.push((y, m));
@@ -276,7 +268,7 @@ pub fn build(
         if days < from || days > to {
             return None;
         }
-        let m = month_of_day(days);
+        let m = month_of(days);
         months.iter().position(|x| *x == m)
     };
 
@@ -378,17 +370,17 @@ pub fn build(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::date_utils::dates::{local_to_days, primo_giorno_settimana_corrente};
+    use crate::date_utils::dates::{local_to_days, primo_giorno_settimana_corrente, ymd};
     use crate::single_effort_utils::single_effort::Effort;
 
     /// Lunedì della settimana che contiene il giorno.
     fn monday(y: i32, m: u32, d: u32) -> WeekId {
-        let date = chrono::NaiveDate::from_ymd_opt(y, m, d).unwrap();
+        let date = ymd(y, m, d).unwrap();
         WeekId(local_to_days(&primo_giorno_settimana_corrente(&date)) as usize)
     }
 
     fn day(y: i32, m: u32, d: u32) -> i32 {
-        local_to_days(&chrono::NaiveDate::from_ymd_opt(y, m, d).unwrap())
+        local_to_days(&ymd(y, m, d).unwrap())
     }
 
     /// Capacità per dev: ore massime effettive di ogni settimana del periodo

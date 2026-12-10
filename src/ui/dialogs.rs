@@ -151,16 +151,14 @@ fn fill_range_ui(ui: &mut egui::Ui, app: &App, bf: &mut BulkFill, range: &FillRa
         ui.horizontal(|ui| {
             ui.label("oppure fino al:");
             let shown = bulk_fill_last_week(bf.week, weeks.unwrap_or(1));
-            let mut date = days_to_jiff(shown);
+            let mut date = days_to_local(shown);
             let r = ui.add(
                 egui_extras::DatePickerButton::new(&mut date)
                     .id_salt(if clearing { "bulk_clear_end" } else { "bulk_fill_end" })
                     .format("%Y-%m-%d"),
             );
-            if r.changed()
-                && let Some(d) = jiff_to_days(date)
-            {
-                bf.weeks_text = weeks_until(bf.week, d).to_string();
+            if r.changed() {
+                bf.weeks_text = weeks_until(bf.week, local_to_days(&date)).to_string();
             }
         })
         .response
@@ -1918,16 +1916,14 @@ pub(crate) fn move_dialog_window(
                                 ("Sposta fine qua", "move_devs_end", f.last),
                             ] {
                                 ui.label(label);
-                                let mut date = days_to_jiff(shifted_day(w, f.delta));
+                                let mut date = days_to_local(shifted_day(w, f.delta));
                                 let r = ui.add(
                                     egui_extras::DatePickerButton::new(&mut date)
                                         .id_salt(salt)
                                         .format("%Y-%m-%d"),
                                 );
-                                if r.changed()
-                                    && let Some(d) = jiff_to_days(date)
-                                {
-                                    picked = Some(weeks_to_date(w, d));
+                                if r.changed() {
+                                    picked = Some(weeks_to_date(w, local_to_days(&date)));
                                 }
                                 ui.end_row();
                             }
@@ -2387,14 +2383,14 @@ pub(crate) fn date_popup_window(
             // Selezione col mouse: il calendario è inizializzato con la data
             // corrente del campo (o con oggi, se non impostata). Quando l'utente
             // sceglie un giorno, la stringa `text` viene aggiornata.
-            let mut date = date_str_to_jiff(text).unwrap_or_else(today_jiff);
+            let mut date = parse_ymd(text).unwrap_or_else(today);
             let picked = ui.add(
                 egui_extras::DatePickerButton::new(&mut date)
                     .id_salt(title)
                     .format("%Y-%m-%d"),
             );
             if picked.changed() {
-                *text = jiff_to_date_str(&date);
+                *text = date.to_string();
             }
             ui.horizontal(|ui| {
                 if ui.button("OK").clicked() {

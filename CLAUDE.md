@@ -200,18 +200,22 @@ To keep header, grid and footer perfectly aligned (they share horizontal scroll)
 
 ### Shared conventions
 
-- **Date picker conversions** live only in `date_utils::picker` (`days_to_jiff`,
-  `jiff_to_days`, `date_str_to_jiff`, `jiff_to_date_str`, `today_jiff`):
-  `egui_extras::DatePickerButton` uses `jiff`, everything else uses `chrono`. The
-  `yy-mm-dd`/`yyyy-mm-dd` parsing is `dates::parse_ymd` (exact day), shared with
-  `parse_date_str` (Monday of the week).
+- **Dates are `jiff::civil::Date`** everywhere (chrono was removed, item A13 of
+  `REVISIONE_CODICE.md`), the same type `egui_extras::DatePickerButton` edits: no
+  conversions. Helpers in `date_utils::dates`: `ymd(y, m, d) -> Option<Date>`,
+  `days_to_local` / `local_to_days` (day number = days since 1970-01-01, **saved in
+  the `.ron`: the origin must never change**), `year_of(days) -> i32`,
+  `month_of(days) -> (i32, u32)`, `parse_ymd` (`yy-mm-dd`/`yyyy-mm-dd`, exact day),
+  `parse_date_str` (Monday of the week). jiff's `year()/month()/day()` are
+  `i16/i8/i8`: prefer `year_of`/`month_of` to casts. Formatting is `.strftime(…)`
+  (`.format(…)` only on the date picker widget); `Date::to_string()` is ISO.
 - **«Oggi» has a single source**: `date_utils::dates::today()` (local date — never
   `Utc::now`, which shows the previous week on Monday after midnight in Italy),
   `today_days()` and `current_monday_days()`. `current_week_id()` wraps the latter,
   and `UiState.this_week` is refreshed at the top of every `ui()` frame, so grid,
   footer and saturation agree even if the app stays open across a Monday. Exports
   use the same functions. Only wall-clock timestamps (git commit, file name, toast
-  time) still call `chrono::Local::now()` directly.
+  time) call `jiff::ZonedDateTime::now()` directly.
 - **Workers are always alphabetical** (user's rule): one order,
   `workers_utils::workers::name_order(a, b)` (case-insensitive, then exact
   name); `Workers::list()` uses it, and so do `Workers::sort_by_name(&mut

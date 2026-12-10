@@ -288,16 +288,14 @@ pub(crate) fn milestone_scope_selector(ui: &mut egui::Ui, scopes: &mut ExportSco
 /// `false` se «Da» è dopo «A» (export disabilitato, con avviso).
 fn period_row(ui: &mut egui::Ui, app: &App, proj: ProjectId, range: &mut (i32, i32)) -> bool {
     let picker = |ui: &mut egui::Ui, id: &str, day: &mut i32| {
-        let mut date = days_to_jiff(*day);
+        let mut date = days_to_local(*day);
         let r = ui.add(
             egui_extras::DatePickerButton::new(&mut date)
                 .id_salt(id)
                 .format("%Y-%m-%d"),
         );
-        if r.changed()
-            && let Some(d) = jiff_to_days(date)
-        {
-            *day = d;
+        if r.changed() {
+            *day = local_to_days(&date);
         }
     };
     let valid = range.0 <= range.1;
@@ -997,7 +995,7 @@ pub(crate) fn build_minuta(
     worker_notes: bool,
 ) -> String {
     let current = current_week_id();
-    let today = today().format("%y-%m-%d");
+    let today = today().strftime("%y-%m-%d");
     let mut out = format!("# Minuta — {today}\n\n");
 
     for &proj in projects {
@@ -1073,16 +1071,14 @@ pub(crate) fn csv_export_window(
     let mut export = false;
     let mut cancel = false;
     let picker = |ui: &mut egui::Ui, id: &str, day: &mut i32| {
-        let mut date = days_to_jiff(*day);
+        let mut date = days_to_local(*day);
         let r = ui.add(
             egui_extras::DatePickerButton::new(&mut date)
                 .id_salt(id)
                 .format("%Y-%m-%d"),
         );
-        if r.changed()
-            && let Some(d) = jiff_to_days(date)
-        {
-            *day = d;
+        if r.changed() {
+            *day = local_to_days(&date);
         }
     };
 
@@ -1217,7 +1213,7 @@ mod tests {
         let (app, p1, _) = app_with_notes();
         let cur = current_week_id();
         let prev = WeekId(cur.0 - WEEK_STEP);
-        let prev_label = days_to_local(prev.0 as i32).format("%y-%m-%d").to_string();
+        let prev_label = days_to_local(prev.0 as i32).strftime("%y-%m-%d").to_string();
 
         // Senza note worker la settimana precedente (priva di nota progetto) non c'è.
         let off = build_minuta(&app, &[p1], false, true, false);

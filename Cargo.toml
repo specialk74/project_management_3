@@ -4,7 +4,6 @@ version = "0.38.0"
 edition = "2024"
 
 [dependencies]
-chrono = "0.4.45"
 ron = "0.12.3"
 serde = { version = "1.0.230", features = ["derive"] }
 rfd = "0.18.0"

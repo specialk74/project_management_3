@@ -122,7 +122,7 @@ fn run(dir: &Path, filename: &OsStr) {
     let msg = format!(
         "Auto-save {} ({})",
         filename.to_string_lossy(),
-        chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+        jiff::ZonedDateTime::now().strftime("%Y-%m-%d %H:%M:%S")
     );
     let committed = git()
         .arg("commit")

@@ -13,8 +13,8 @@ use crate::worker_matrix::{
 /// (giorni) degli anni scelti nella combo; `None` se nessun anno è scelto.
 pub(crate) fn years_range(years: &std::collections::BTreeSet<i32>) -> Option<(i32, i32)> {
     let (first, last) = (years.first()?, years.last()?);
-    let from = chrono::NaiveDate::from_ymd_opt(*first, 1, 1)?;
-    let to = chrono::NaiveDate::from_ymd_opt(*last, 12, 31)?;
+    let from = ymd(*first, 1, 1)?;
+    let to = ymd(*last, 12, 31)?;
     Some((local_to_days(&from), local_to_days(&to)))
 }
 
@@ -255,17 +255,15 @@ pub(crate) fn range_end_picker(ui: &mut egui::Ui, label: &str, id: &str, value: 
     if ui.radio(value.is_some(), "Data:").clicked() && value.is_none() {
         *value = Some(today_days());
     }
-    let mut date = days_to_jiff(value.unwrap_or_else(today_days));
+    let mut date = days_to_local(value.unwrap_or_else(today_days));
     ui.add_enabled_ui(value.is_some(), |ui| {
         let r = ui.add(
             egui_extras::DatePickerButton::new(&mut date)
                 .id_salt(id)
                 .format("%Y-%m-%d"),
         );
-        if r.changed()
-            && let Some(d) = jiff_to_days(date)
-        {
-            *value = Some(d);
+        if r.changed() {
+            *value = Some(local_to_days(&date));
         }
     });
     *value != before
@@ -1467,7 +1465,7 @@ mod tests {
 
     #[test]
     fn years_range_spans_oldest_to_newest() {
-        let d = |y, m, dd| local_to_days(&chrono::NaiveDate::from_ymd_opt(y, m, dd).unwrap());
+        let d = |y, m, dd| local_to_days(&ymd(y, m, dd).unwrap());
         assert_eq!(years_range(&BTreeSet::new()), None);
         let one: BTreeSet<i32> = [2026].into();
         assert_eq!(years_range(&one), Some((d(2026, 1, 1), d(2026, 12, 31))));

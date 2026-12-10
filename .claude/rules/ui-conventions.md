@@ -87,7 +87,7 @@ toolbar uses `egui::MenuBar::new().ui(…)`; a non-scrollable synced `ScrollArea
 
 **egui 0.37 specifics** (upgraded from 0.34, item A8 of `REVISIONE_CODICE.md`; now on
 **egui 0.38** + **jiff 1.0**, item A16 — version bump only, no code change, everything
-below still holds; `egui_extras` 0.38's date-picker needs jiff 1.0, so the two move
+below still holds; `egui_extras` 0.38's date-picker exposes jiff 1.x types in its API, so the two move
 together):
 - Ids: `egui::Id::unique(…)` (what `Id::new` was) for absolute ids
   (`ui.interact`, `Window::id`, `Area::new`); `ui.scope_id()` (was `ui.id()`) as

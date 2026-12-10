@@ -119,7 +119,7 @@ pub fn set_month_colors(rgb: [u32; 12]) {
 }
 
 /// Colore pieno del mese `month` (1 = gennaio … 12 = dicembre). Un mese fuori
-/// intervallo non può arrivare da `chrono`, ma per sicurezza rientra con il
+/// intervallo non può arrivare da una data, ma per sicurezza rientra con il
 /// modulo invece di andare in panico.
 #[inline]
 pub fn month_color(month: u32) -> Color32 {

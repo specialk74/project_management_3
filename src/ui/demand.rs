@@ -379,12 +379,10 @@ pub(crate) fn demand_window(ctx: &egui::Context, app: &App, state: &mut UiState,
         ui.horizontal(|ui| {
             let picker = |ui: &mut egui::Ui, label: &str, salt: &str, day: &mut i32| -> bool {
                 ui.label(egui::RichText::new(label).strong());
-                let mut date = days_to_jiff(*day);
+                let mut date = days_to_local(*day);
                 let r = ui.add(egui_extras::DatePickerButton::new(&mut date).id_salt(salt).format("%Y-%m-%d"));
-                if r.changed()
-                    && let Some(d) = jiff_to_days(date)
-                {
-                    *day = d;
+                if r.changed() {
+                    *day = local_to_days(&date);
                     return true;
                 }
                 false
@@ -564,8 +562,8 @@ mod tests {
             texts = drawn_texts(&out);
         }
         let month = col_label(DemandCol::Month {
-            year: crate::demand::month_of_day(from).0,
-            month: crate::demand::month_of_day(from).1,
+            year: crate::date_utils::dates::month_of(from).0,
+            month: crate::date_utils::dates::month_of(from).1,
         });
         // Frontend: 10h assegnate + 20h da assegnare nella settimana corrente
         // (fine del progetto); Backend: 25h senza fine.

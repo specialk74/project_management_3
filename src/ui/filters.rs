@@ -709,9 +709,8 @@ mod tests {
 
     #[test]
     fn year_filter_applies_the_chosen_criterion() {
-        use chrono::NaiveDate;
         let wk = |y, m, d| {
-            WeekId(local_to_days(&NaiveDate::from_ymd_opt(y, m, d).unwrap()) as usize)
+            WeekId(local_to_days(&ymd(y, m, d).unwrap()) as usize)
         };
         let mut app = App::new();
         // 2025 → 2026

@@ -357,7 +357,7 @@ mod tests {
         app.projects.add_dev(p, fe);
         app.projects.add_dev(p, be);
         let monday = crate::date_utils::dates::local_to_days(
-            &chrono::NaiveDate::from_ymd_opt(2026, 1, 5).unwrap(),
+            &crate::date_utils::dates::ymd(2026, 1, 5).unwrap(),
         );
         let wk = |i: i32| WeekId((monday + 7 * i) as usize);
         app.projects.add_effort(p, fe, wk(0), mario, Effort(10));
