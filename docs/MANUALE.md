@@ -2375,6 +2375,10 @@ tripletta del progetto:
 - un **menu del formato barra** accanto a ogni dev (*Barra continua*,
   *Segmentata*, *Segmentata + altezza %*, ciascuna segmentata anche nella variante
   *date sotto*; vedi «Formato delle barre dei dev»);
+- una spunta **«Date»** accanto a ogni dev, accesa all'inizio: se la togli, nel
+  PDF/SVG **non compaiono le date di quel dev** (né accanto alla barra, né sotto i
+  tratti, né al bordo se il dev è fuori dal periodo). La barra e le percentuali, se
+  richieste, restano;
 - accanto all'elenco dei dev (a destra), **«Milestone da includere»**: l'elenco delle milestone
   **collocate in questo progetto**, in ordine di settimana, con **Select All** in
   cima e una **checkbox** per ciascuna. Ogni riga mostra, nel colore della
@@ -2384,8 +2388,8 @@ tripletta del progetto:
   al posto dell'elenco;
 - l'elenco dei dev e quello delle milestone mostrano **al massimo 10 righe**
   ciascuno: se sono di più, l'elenco **scorre**;
-- **memoria delle scelte**: spunte dei dev, loro **ordine** e spunte delle
-  milestone sono ricordate **per progetto** finché il programma è aperto (anche se
+- **memoria delle scelte**: spunte dei dev, loro **ordine**, spunte «Date» e
+  spunte delle milestone sono ricordate **per progetto** finché il programma è aperto (anche se
   chiudi con Annulla): riaprendo l'export dello stesso progetto ritrovi tutto come
   l'avevi lasciato. Dev o milestone aggiunti nel frattempo compaiono spuntati (i dev
   in fondo). Alla chiusura del programma le scelte si perdono;

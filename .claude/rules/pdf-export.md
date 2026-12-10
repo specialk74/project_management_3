@@ -195,6 +195,13 @@ the footer date.
   keeps only the percentages (nothing if they are off). Rows are **variable-height**:
   dates rows add `SEG_DATES_H`, and everything scales down together when the page
   would overflow.
+  **Dates on/off per dev** (single-project dialog only): checkbox «Date» on each dev
+  row → `DevBar.show_dates` (`DevBar::new` / `Default` = on, `with_dates(bool)`;
+  remembered with `formats`; the format combo and «applica a tutti» keep it) →
+  `Row.show_dates`. Off = no dates anywhere: `dates_below()` is false (normal row
+  height), `date_pct_label` returns only the percentages (or nothing), for
+  `OffWindow` rows too. Tests `dates_can_be_hidden_per_dev`,
+  `pdf_export_window_has_the_dates_checkbox_per_dev`.
 - **Test-only wrappers** (`#[cfg(test)]`, the app calls the `*_fmt` / `_selected`
   variants): `build_pdf`, `build_pdf_project`, `build_svg_project`, `project_shapes`.
   The model modules no longer carry `#![allow(unused)]`/`#![allow(dead_code)]`:

@@ -198,7 +198,8 @@ fn dev_bar_format_combo(
         .width(220.0)
         .show_ui(ui, |ui| {
             for (c, label) in DEV_BAR_CHOICES {
-                ui.selectable_value(bar, c, label);
+                // La voce cambia il formato, non la spunta «Date» del dev.
+                ui.selectable_value(bar, c.with_dates(bar.show_dates), label);
             }
         });
 }
@@ -434,6 +435,10 @@ pub(crate) fn pdf_export_window(
                                     ("pdf_dev_fmt", proj.0, dev.0),
                                     &mut dfmt,
                                 );
+                                ui.checkbox(&mut dfmt.show_dates, "Date").on_hover_text(
+                                    "Scrivi nel PDF/SVG le date di questo dev \
+                                     (accanto alla barra o sotto i tratti).",
+                                );
                                 ui.dnd_drag_source(
                                     egui::Id::unique(("pdf_drag", proj.0, i)),
                                     i,
@@ -558,7 +563,7 @@ pub(crate) fn pdf_export_window(
                     if bar_format_selector(ui, "Formato barre — applica a tutti i dev", &mut fmt)
                     {
                         for f in px.formats.values_mut() {
-                            *f = fmt.into();
+                            *f = crate::pdf_export::DevBar::from(fmt).with_dates(f.show_dates);
                         }
                     }
                 });

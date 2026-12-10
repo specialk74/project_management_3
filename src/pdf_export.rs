@@ -751,21 +751,39 @@ pub enum BarFormat {
 /// Come disegnare la barra di **un** dev: la forma (`fmt`) e, per i formati
 /// segmentati, se scrivere le date **sotto ogni tratto** (inizio e fine su due
 /// righe) invece dell'intervallo complessivo a destra della barra.
-#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+/// `show_dates` spento = nessuna data per questo dev, in nessuna posizione.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct DevBar {
     pub fmt: BarFormat,
     pub dates_below: bool,
+    pub show_dates: bool,
+}
+
+impl Default for DevBar {
+    fn default() -> Self {
+        Self::new(BarFormat::default(), false)
+    }
 }
 
 impl DevBar {
+    /// Con le date visibili (vedi `with_dates` per toglierle).
     pub const fn new(fmt: BarFormat, dates_below: bool) -> Self {
-        Self { fmt, dates_below }
+        Self {
+            fmt,
+            dates_below,
+            show_dates: true,
+        }
     }
 
-    /// Le date sotto i tratti valgono solo per i formati segmentati: con la
-    /// barra continua il flag è ignorato.
+    /// Stesso formato, con o senza le date del dev.
+    pub const fn with_dates(self, show_dates: bool) -> Self {
+        Self { show_dates, ..self }
+    }
+
+    /// Le date sotto i tratti valgono solo per i formati segmentati (con la
+    /// barra continua il flag è ignorato) e solo se le date sono visibili.
     pub fn dates_below(self) -> bool {
-        self.dates_below && self.fmt != BarFormat::Continuous
+        self.show_dates && self.dates_below && self.fmt != BarFormat::Continuous
     }
 }
 
@@ -802,6 +820,8 @@ struct Row {
     /// Date sotto ogni tratto (formati segmentati): la riga è più alta e a
     /// destra della barra restano solo le eventuali percentuali.
     dates_below: bool,
+    /// Date del dev visibili: senza, restano solo le eventuali percentuali.
+    show_dates: bool,
     /// Dev con effort ma **nessuno nel periodo** scelto per l'export: niente
     /// barra né linea, solo le sue date reali (e le %) al bordo che indica
     /// dove sta il suo lavoro. `None` = riga normale.
@@ -920,6 +940,20 @@ fn pct_label(r: &Row, show_pct: bool) -> Option<String> {
     show_pct.then(|| match r.presumed_pct {
         Some(p) => format!("({p}%/{}%)", r.declared_pct),
         None => format!("(-/{}%)", r.declared_pct),
+    })
+}
+
+/// Date complessive di un dev seguite dalle eventuali percentuali; `None` se
+/// l'utente non vuole né le une né le altre.
+fn date_pct_label(r: &Row, opts: &ExportOptions) -> Option<String> {
+    let pct = pct_label(r, opts.show_pct);
+    if !r.show_dates {
+        return pct;
+    }
+    let range = dev_range(r.start_day, r.end_day + DEV_END_OFFSET, opts.show_year);
+    Some(match pct {
+        Some(p) => format!("{range}  {p}"),
+        None => range,
     })
 }
 
@@ -1284,10 +1318,8 @@ fn page_shapes(
         // linea, solo le date reali (+ % se richieste) al bordo sinistro (già
         // finito), destro (deve iniziare) o al centro (periodo in un buco).
         if let Some(off) = r.off {
-            let range = dev_range(r.start_day, r.end_day + DEV_END_OFFSET, opts.show_year);
-            let lbl = match pct_label(r, opts.show_pct) {
-                Some(p) => format!("{range}  {p}"),
-                None => range,
+            let Some(lbl) = date_pct_label(r, opts) else {
+                continue;
             };
             let y = yc - 1.2;
             shapes.extend(match off {
@@ -1444,7 +1476,6 @@ fn page_shapes(
         // non arrivano qui (hanno già fatto `continue`), quindi non mostrano la %.
         // La fine è il **venerdì** dell'ultima settimana (lunedì + 4): un dev
         // con effort in una sola settimana mostra «lun - ven» di quella settimana.
-        let pct = pct_label(r, opts.show_pct);
         let lbl = if r.dates_below {
             // Date sotto ogni tratto (inizio sopra, fine sotto, centrate sul
             // tratto); a destra della barra restano solo le percentuali.
@@ -1463,16 +1494,12 @@ fn page_shapes(
                     ));
                 }
             }
-            match pct {
-                Some(p) => p,
-                None => continue,
-            }
+            pct_label(r, opts.show_pct)
         } else {
-            let range = dev_range(r.start_day, r.end_day + DEV_END_OFFSET, opts.show_year);
-            match pct {
-                Some(p) => format!("{range}  {p}"),
-                None => range,
-            }
+            date_pct_label(r, opts)
+        };
+        let Some(lbl) = lbl else {
+            continue;
         };
         let w = text_w_mm(&lbl, 7.0);
         if bx1 + 2.0 + w <= CHART_X1 {
@@ -1667,6 +1694,7 @@ fn project_shapes_fmt(
                             declared_pct,
                             ghost_weeks: gw,
                             fmt: fmt_of(dev_id).fmt,
+                            show_dates: fmt_of(dev_id).show_dates,
                             dates_below: fmt_of(dev_id).dates_below(),
                             off: None,
                         });
@@ -1687,6 +1715,7 @@ fn project_shapes_fmt(
                     declared_pct,
                     ghost_weeks: gw,
                             fmt: fmt_of(dev_id).fmt,
+                            show_dates: fmt_of(dev_id).show_dates,
                             dates_below: fmt_of(dev_id).dates_below(),
                             off: None,
                 });
@@ -1726,6 +1755,7 @@ fn project_shapes_fmt(
                             declared_pct,
                             ghost_weeks: ghost_weeks(dev_id),
                             fmt: fmt_of(dev_id).fmt,
+                            show_dates: fmt_of(dev_id).show_dates,
                             // Fuori periodo non ci sono tratti sotto cui
                             // scrivere: riga di altezza normale.
                             dates_below: off.is_none() && fmt_of(dev_id).dates_below(),
@@ -1748,6 +1778,7 @@ fn project_shapes_fmt(
                             // rosso e tratti rossi sulla riga sottile.
                             ghost_weeks: ghost_weeks(dev_id),
                             fmt: fmt_of(dev_id).fmt,
+                            show_dates: fmt_of(dev_id).show_dates,
                             dates_below: fmt_of(dev_id).dates_below(),
                             off: None,
                         })
@@ -6837,6 +6868,71 @@ mod tests {
         // Barra continua: il flag non ha effetto.
         let cont = page(DevBar::new(BarFormat::Continuous, true));
         assert!(cont.iter().any(|s| s == "Sep 21 - Oct 23 '26"), "{cont:?}");
+    }
+
+    /// Date spente per un dev: spariscono ovunque (a destra della barra, sotto i
+    /// tratti, al bordo se è fuori periodo), le percentuali restano e gli altri
+    /// dev non cambiano.
+    #[test]
+    fn dates_can_be_hidden_per_dev() {
+        let d = |m, dd| local_to_days(&NaiveDate::from_ymd_opt(2026, m, dd).unwrap());
+        let mut app = App::new();
+        let pid = app
+            .projects
+            .add("Prog", Some("ABC"), Some(WeekId(d(9, 7) as usize)));
+        app.projects
+            .set_project_end_week(pid, Some(WeekId(d(11, 30) as usize)));
+        let a = app.devs.add("Frontend");
+        let b = app.devs.add("Backend");
+        for (dev, m, dd) in [(a, 9, 21), (b, 10, 19)] {
+            app.projects.add_dev(pid, dev);
+            app.projects
+                .add_effort(pid, dev, WeekId(d(m, dd) as usize), WorkerId(0), Effort(8));
+        }
+        let page = |bar_a: DevBar, opts: &ExportOptions| {
+            let fmt_of = |x: DevId| if x == a { bar_a } else { DevBar::default() };
+            texts(
+                &project_shapes_fmt(
+                    &app,
+                    pid,
+                    "Prog",
+                    &dev_info_map(&app),
+                    d(10, 1),
+                    "",
+                    Some(&[a, b]),
+                    true,
+                    &fmt_of,
+                    opts,
+                )
+                .unwrap(),
+            )
+        };
+        let has = |t: &[String], s: &str| t.iter().any(|x| x.contains(s));
+        let base = ExportOptions::default();
+        assert!(has(&page(DevBar::default(), &base), "Sep 21"));
+        for bar in [
+            DevBar::new(BarFormat::Continuous, false),
+            DevBar::new(BarFormat::Segmented, true),
+            DevBar::new(BarFormat::Proportional, true),
+        ] {
+            let t = page(bar.with_dates(false), &base);
+            assert!(!has(&t, "Sep 2"), "{bar:?}: {t:?}");
+            assert!(has(&t, "Frontend") && has(&t, "Oct 19 - Oct 23 '26"), "{t:?}");
+        }
+        let hidden = DevBar::default().with_dates(false);
+        // Le percentuali restano, da sole.
+        let pct = ExportOptions {
+            show_pct: true,
+            ..Default::default()
+        };
+        assert!(page(hidden, &pct).iter().any(|s| s == "(-/0%)"));
+        // Dev fuori periodo: niente date nemmeno al bordo.
+        let out = ExportOptions {
+            range: Some((d(10, 12), d(11, 30))),
+            ..Default::default()
+        };
+        assert!(has(&page(DevBar::default(), &out), "Sep 21"));
+        assert!(!has(&page(hidden, &out), "Sep 2"));
     }
 
     /// Formato barra **per dev**: nella stessa pagina un dev segmentato e uno

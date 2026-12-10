@@ -2304,6 +2304,63 @@ fn pdf_export_window_draws_the_milestone_checklist() {
     assert!(px.milestones.iter().all(|(_, _, s)| *s));
 }
 
+/// Export di un solo progetto: la spunta «Date» accanto al dev parte accesa e un
+/// click la spegne; «applica a tutti» cambia il formato ma non la spunta, che
+/// arriva all'azione di export.
+#[test]
+fn pdf_export_window_has_the_dates_checkbox_per_dev() {
+    let ctx = egui::Context::default();
+    let mut app = App::new();
+    let proj = app.projects.add("Prog", Some("ABC"), Some(WeekId(20000)));
+    app.projects.set_project_end_week(proj, Some(WeekId(20070)));
+    let dev = app.devs.add("Frontend");
+    app.projects.add_dev(proj, dev);
+    let mut state = UiState {
+        pdf_export: Some(PdfExport {
+            proj,
+            entries: vec![(dev, true)],
+            milestones: Vec::new(),
+            formats: HashMap::new(),
+            range: project_export_range(&app, proj),
+        }),
+        ..Default::default()
+    };
+    let mut actions: Vec<Action> = Vec::new();
+    let mut frame = |state: &mut UiState, events: Vec<egui::Event>| {
+        let input = egui::RawInput {
+            screen_rect: Some(screen(1400.0, 900.0)),
+            events,
+            ..Default::default()
+        };
+        ctx.run_ui_test(input, |ui| {
+            pdf_export_window(ui.ctx(), &app, state, &mut actions);
+        })
+    };
+    let mut click = |state: &mut UiState, label: &str, dy: f32| {
+        for _ in 0..3 {
+            let _ = frame(state, vec![]);
+        }
+        let out = frame(state, vec![]);
+        let pos = text_pos(&out, label).unwrap_or_else(|| panic!("manca «{label}»"));
+        for e in click_events(pos + egui::vec2(0.0, dy), egui::PointerButton::Primary) {
+            let _ = frame(state, vec![e]);
+        }
+    };
+    let bar = |state: &UiState| state.export_project_memory[&proj].formats[&dev];
+
+    click(&mut state, "Date", 0.0);
+    assert!(!bar(&state).show_dates, "spenta dal click");
+    // L'anteprima cliccabile sta sopra il titolo del formato.
+    click(&mut state, "Segmentata", -40.0);
+    assert_eq!(bar(&state).fmt, crate::pdf_export::BarFormat::Segmented);
+    assert!(!bar(&state).show_dates, "il formato non riaccende le date");
+    click(&mut state, "Esporta PDF…", 0.0);
+    let [Action::ExportPdfProject { devs, .. }] = actions.as_slice() else {
+        panic!("atteso un solo export");
+    };
+    assert!(!devs[0].1.show_dates);
+}
+
 /// Accoda un click sinistro in `pos`, un evento per frame (vedi `click_events`).
 fn queue_click(pending: &mut Vec<Vec<egui::Event>>, pos: egui::Pos2) {
     pending.extend(click_events(pos, egui::PointerButton::Primary).map(|e| vec![e]));
