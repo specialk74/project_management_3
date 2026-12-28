@@ -36,7 +36,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
 9. ~~**A14, B11–B13**~~ ✅ fatto · ~~**E5**~~ ✅ fatto
 10. ~~**A15** — aggiornamento printpdf 0.13.0~~ ✅ fatto
 11. ~~**A16** — aggiornamento egui 0.38 (+ jiff 1.0)~~ ✅ fatto
-12. **A17** — aggiornamento printpdf 0.14.0 (da approvare)
+12. **A17** — aggiornamento printpdf 0.14.0 (applicata, in attesa della prova a mano)
 
 ---
 
@@ -191,10 +191,17 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
   cambiano a ogni generazione. Matrice, Torte ed Effort per worker non sono
   stati confrontati, ma usano lo stesso writer `pdf_document`.)_
 
-- [ ] **A17. Aggiornamento printpdf 0.13.4 → 0.14.0** (proposta del 2026-12-28, da
-  approvare), fuori dal range di `Cargo.toml`. Non ancora provato su una copia.
-  _Impatto: Basso · Rischio: da valutare._ **Da provare a mano dopo
-  l'applicazione**: un export per tipo, come per A15.
+- [ ] **A17. Aggiornamento printpdf 0.13.4 → 0.14.0** (proposta del 2026-12-28),
+  fuori dal range di `Cargo.toml`. _Impatto: Basso · Rischio: Basso._ **Da provare a
+  mano**: un export per tipo, come per A15.
+  _(approvata e applicata il 2026-12-28: `printpdf = "0.14.0"`, con lopdf 0.48.0; via
+  dal lock chacha20, rand e rand_core. Nessuna modifica al codice: le novità
+  incompatibili riguardano parti non usate (PDF con tag, fatture, preflight).
+  **Confronto dei PDF** generati dal `workers.ron` vero con 0.13.1, 0.13.4 e 0.14.0:
+  Gantt, Andamento, Report, Matrice, Torte, Effort per worker e Domanda e capacità
+  (215 pagine) hanno la stessa dimensione e lo stesso contenuto, a parte gli
+  identificativi casuali dei font. Build e clippy 0 warning, 492 test verdi. Da
+  spuntare dopo la prova a mano.)_
 
 - [x] **A16. Aggiornamento egui/eframe/egui_extras 0.37 → 0.38,
   egui_commonmark 0.26 → 0.27 e jiff 0.2.46 → 1.0.3** (proposta del
@@ -771,3 +778,10 @@ con il loro numero originale (M = `MIGLIORAMENTI.md`).
   nell'ultima settimana dell'anno (clic a posizione fissa, finito sulla colonna di
   confine d'anno; ora `second_week_x`). Clippy 0 warning per i tre sistemi, 492
   test verdi su macOS.
+- **2026-12-28** — **A17** applicata: printpdf 0.14.0, nessuna modifica al codice. PDF
+  di tutti i tipi con lo stesso contenuto di 0.13.1 e 0.13.4 (vedi A17). Clippy 0
+  warning, 492 test verdi. In attesa della prova a mano.
+- **2026-12-28** — Prima esecuzione della pipeline: su Windows falliva la fase dei
+  test. Corretto `toasts_layer_draws_and_expires`, che sottraeva un'ora a
+  `Instant::now()` (su Windows va in panico se la macchina è accesa da meno). I test
+  falliti ora compaiono nelle annotazioni della pipeline.

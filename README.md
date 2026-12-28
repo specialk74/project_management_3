@@ -169,7 +169,7 @@ le interazioni producono delle `Action` che vengono applicate a fine frame.
 ### Dipendenze principali
 
 eframe/egui 0.38 (interfaccia), egui_extras (calendario), egui_commonmark
-(manuale), printpdf 0.13 (PDF), rfd (dialog di file), ron + serde (file dati),
+(manuale), printpdf 0.14 (PDF), rfd (dialog di file), ron + serde (file dati),
 jiff (date).
 
 ## Font

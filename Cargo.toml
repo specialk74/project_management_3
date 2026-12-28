@@ -15,7 +15,7 @@ eframe = "0.38.1"
 egui = { version = "0.38.1", features = ["monochrome_emoji_fonts"] }
 egui_extras = { version = "0.38.1", features = ["datepicker"] }
 jiff = "1.1.1"
-printpdf = "0.13.4"
+printpdf = "0.14.0"
 # Già presente fra le dipendenze di egui (stessa versione): serve per misurare
 # la larghezza vera dei testi nel PDF della matrice (celle strette).
 ttf-parser = "0.25.1"

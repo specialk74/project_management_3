@@ -3190,8 +3190,11 @@ fn toasts_layer_draws_and_expires() {
     }
     assert_eq!(state.toasts.len(), 3, "nessuna deve sparire subito");
 
-    // Invecchiamo tutto oltre la ttl più lunga: resta solo l'errore.
-    let old = std::time::Instant::now() - std::time::Duration::from_secs(3600);
+    // Invecchiamo tutto appena oltre la ttl più lunga: resta solo l'errore. Non di
+    // più: su Windows `Instant` parte dall'accensione e sottrarre, per esempio,
+    // un'ora va in panico se la macchina è accesa da meno (GitHub Actions).
+    let ttl = state.toasts.iter().filter_map(|t| t.level.ttl()).max().unwrap();
+    let old = std::time::Instant::now() - ttl - std::time::Duration::from_secs(1);
     for t in state.toasts.iter_mut() {
         t.born = old;
     }
