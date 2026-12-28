@@ -48,6 +48,13 @@ paths:
   (4) the trend PDF draws the incoming presunta segment + dot **red and thicker** for
   a ghost week.
 
+- **Archived worker with work ahead** (`Workers::is_archived` = «Nascosto», both
+  Footer and Elenchi off; **not** `is_hidden_in_footer` alone): with effort>0 from
+  `state.this_week` on, the dev name (`SingleDev::has_worker_matching_from`) and those
+  cells blink **red**; red beats the ghost purple. GUI only, exports unchanged. All
+  alarm blinks share `alarm_blink(ui)` (same phase, requests the repaint). Test
+  `hidden_worker_with_work_ahead_blinks_red`.
+
 - **Vai a oggi** (`Cmd/Ctrl+T`): ricalcola `columns_vec` con lo zoom/compact correnti,
   trova la colonna che contiene `current_week_id()` e imposta `UiState.pending_scroll_x`
   con `centered_scroll_x(cols, idx, cw, ui.available_width() - LEFT_W)` — lo stesso

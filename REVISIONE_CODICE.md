@@ -20,7 +20,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
 | Righe Rust | ~28.000 | ~53.000 |
 | Warning `cargo build` | 82 | **0** |
 | Warning `cargo clippy` | ~135 | **0** (anche sui test) |
-| Test | 275 verdi | 495 verdi |
+| Test | 275 verdi | 498 verdi |
 
 ## Ordine consigliato
 
@@ -791,3 +791,7 @@ con il loro numero originale (M = `MIGLIORAMENTI.md`).
   a capo con `\r\n`. Corretti i test; il formato del file non cambia.
 - **2026-12-28** — Chiusa **A17**: prova a mano dell'utente superata. Pipeline verde sui
   tre sistemi, prima release pubblicata (0.38.6).
+- **2026-12-28** — Miglioramento #64 (lampeggio rosso dei worker archiviati con ore
+  dalla settimana corrente in poi): il lampeggio del ghost è ora in `alarm_blink`,
+  condiviso da nome del dev e celle. Nella finestra «Worker (visibilità e ghost)»
+  i worker archiviati hanno «(nascosto)» accanto al nome. 498 test verdi, clippy pulito.

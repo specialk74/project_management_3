@@ -1759,8 +1759,18 @@ fn scroll_into_view(state: &mut UiState, view: Rect, cell: Rect) {
     }
 }
 
+/// Fase dei lampeggi d'allarme (~0.5 s per colore): `true` = colore d'allarme.
+/// Dipende solo dall'orologio di egui, quindi nomi dei dev e celle lampeggiano
+/// insieme; chiede da sé il prossimo ridisegno.
+fn alarm_blink(ui: &egui::Ui) -> bool {
+    ui.ctx()
+        .request_repaint_after(std::time::Duration::from_millis(120));
+    ui.ctx().input(|i| i.time).rem_euclid(1.0) < 0.5
+}
+
 /// Cella worker **a riposo** (non in modifica): hover, triangolo della nota,
-/// colore del testo (ghost/nascosto/sovra-allocato), click sinistro che apre
+/// colore del testo (ghost/nascosto/sovra-allocato, più il lampeggio rosso di un
+/// worker archiviato con ore dalla settimana corrente in poi), click sinistro che apre
 /// l'editing e tasto destro che apre la nota (cella piena) o l'inserimento
 /// multiplo (cella vuota).
 #[allow(clippy::too_many_arguments)]
@@ -1820,6 +1830,16 @@ fn draw_cell_static(
             g(Color32::RED)
         } else {
             crate::ui_style::text()
+        };
+        // Worker archiviato («Nascosto») con ore ancora da fare: lampeggia in
+        // rosso insieme al nome del dev.
+        let hidden_ahead = cx.week >= state.this_week
+            && wid.is_some_and(|id| app.workers.is_archived(id))
+            && parse_cell(text).is_some_and(|(_, h)| h > 0);
+        let color = if hidden_ahead && alarm_blink(ui) {
+            g(Color32::RED)
+        } else {
+            color
         };
         if wid.is_some() && wid == state.footer_selected_worker {
             // Worker scelto nel footer: giallo grassetto su fondo scuro, come
@@ -2505,18 +2525,17 @@ pub(crate) fn draw_left_devs(
         let sd = app.projects.get_single_dev(proj, *dev);
         let color = dev_color(app, *dev);
         let tcol = dev_text_color(app, *dev);
-        // Se il dev contiene un worker "ghost" (con effort), il suo nome lampeggia
-        // fra il colore normale e il porpora (~0.5s per fase) come segnale d'allarme.
+        // Segnale d'allarme: il nome del dev lampeggia in rosso se un worker
+        // archiviato («Nascosto») ha ore dalla settimana corrente in poi, in
+        // porpora se contiene un worker "ghost" (con effort). Il rosso prevale.
+        let hidden_ahead = sd.is_some_and(|sd| {
+            sd.has_worker_matching_from(WeekId(state.this_week as usize), |id| {
+                app.workers.is_archived(id)
+            })
+        });
         let has_ghost = sd.is_some_and(|sd| sd.has_worker_matching(|id| app.workers.is_ghost(id)));
-        let name_col = if has_ghost {
-            ui.ctx()
-                .request_repaint_after(std::time::Duration::from_millis(120));
-            let t = ui.ctx().input(|i| i.time);
-            if t.rem_euclid(1.0) < 0.5 {
-                g(GHOST_PURPLE)
-            } else {
-                tcol
-            }
+        let name_col = if (hidden_ahead || has_ghost) && alarm_blink(ui) {
+            g(if hidden_ahead { Color32::RED } else { GHOST_PURPLE })
         } else {
             tcol
         };

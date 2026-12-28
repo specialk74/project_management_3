@@ -1591,6 +1591,7 @@ pub(crate) fn dev_totals_window(
 /// hanno il loro Select All sui worker elencati, Ghost no (marcare tutti come
 /// anomalia non ha senso). È l'unico punto sempre raggiungibile per il ghost,
 /// anche per i worker nascosti nel footer. Le scelte sono salvate nel file.
+/// Con Footer ed Elenchi spenti (`is_archived`) il nome è seguito da «(nascosto)».
 pub(crate) fn worker_visibility_window(
     ctx: &egui::Context,
     app: &App,
@@ -1676,7 +1677,18 @@ pub(crate) fn worker_visibility_window(
                             ui.end_row();
 
                             for (id, name) in &listed {
-                                ui.label(name);
+                                ui.horizontal(|ui| {
+                                    ui.label(name);
+                                    if app.workers.is_archived(*id) {
+                                        ui.weak("(nascosto)").on_hover_text(
+                                            "Footer ed Elenchi spenti: come la spunta \
+                                             «Nascosto» di Aggiungi ▸ Worker, dev e \
+                                             categorie… Se ha ore dalla settimana corrente \
+                                             in poi, il nome del dev e le sue celle \
+                                             lampeggiano in rosso.",
+                                        );
+                                    }
+                                });
                                 let mut in_footer = !app.workers.is_hidden_in_footer(*id);
                                 if ui.checkbox(&mut in_footer, "").changed() {
                                     actions.push(Action::SetWorkerHiddenInFooter {

@@ -1840,6 +1840,36 @@ fn worker_visibility_window_lists_and_searches_workers() {
     assert!(state.show_worker_visibility);
 }
 
+/// «(nascosto)» accanto al nome solo con Footer **ed** Elenchi spenti.
+#[test]
+fn worker_visibility_window_marks_archived_workers() {
+    let mut app = App::new();
+    let bob = app.workers.add("Bob");
+    let marked = |app: &App| {
+        let ctx = egui::Context::default();
+        let mut state = UiState {
+            show_worker_visibility: true,
+            ..Default::default()
+        };
+        let mut texts = Vec::new();
+        for _ in 0..2 {
+            let out = ctx.run_ui_test(egui::RawInput::default(), |ui| {
+                worker_visibility_window(ui.ctx(), app, &mut state, &mut Vec::new());
+            });
+            texts = drawn_texts(&out);
+        }
+        assert!(texts.contains(&"Bob".to_string()), "{texts:?}");
+        texts.contains(&"(nascosto)".to_string())
+    };
+    assert!(!marked(&app));
+    app.workers.set_hidden_in_footer(bob, true);
+    assert!(!marked(&app), "solo footer");
+    app.workers.set_shown_in_find(bob, false);
+    assert!(marked(&app));
+    app.workers.set_hidden_in_footer(bob, false);
+    assert!(!marked(&app), "solo elenchi");
+}
+
 #[test]
 fn manual_version_is_dynamic_and_toc_parses() {
     // Il file usa il segnaposto, non un numero fisso, così non invecchia.
@@ -6721,4 +6751,77 @@ fn new_version_is_announced_once_and_its_button_opens_the_page() {
         }
     }
     assert_eq!(opened, [crate::update_check::LATEST_URL]);
+}
+
+/// Worker archiviato («Nascosto») con ore dalla settimana corrente in poi: il
+/// nome del dev e quelle celle lampeggiano in rosso (il rosso prevale sul
+/// porpora del ghost). Le settimane passate e un worker tolto solo dal footer
+/// restano grigi e fermi.
+#[test]
+fn hidden_worker_with_work_ahead_blinks_red() {
+    let mut app = App::new();
+    let now = current_week_id();
+    app.start_week = WeekId(now.0 - 28);
+    let bob = app.workers.add("Bob");
+    let casper = app.workers.add("Casper");
+    app.workers.set_ghost(casper, true);
+    let dev = app.devs.add("Frontend");
+    let proj = app.projects.add("Progetto", Some("ABC"), Some(app.start_week));
+    app.projects.add_dev(proj, dev);
+    app.projects.add_effort(proj, dev, WeekId(now.0 - 7), bob, Effort(5));
+    app.projects.add_effort(proj, dev, now, bob, Effort(6));
+    app.projects.add_effort(proj, dev, now, casper, Effort(8));
+
+    let ctx = egui::Context::default();
+    // Colori con cui `label` è disegnato all'istante `time`.
+    let color = |app: &App, time: f64, label: &str| -> Color32 {
+        let mut state = UiState {
+            this_week: now.0 as i32,
+            ..Default::default()
+        };
+        let input = egui::RawInput {
+            screen_rect: Some(screen(1600.0, 800.0)),
+            time: Some(time),
+            ..Default::default()
+        };
+        let out = ctx.run_ui_test(input, |ui| {
+            let (mut actions, f) = (Vec::new(), Filter::default());
+            let layout = body_layout(ui, app, &state, &f, &None);
+            ui.horizontal_top(|ui| {
+                left_column(ui, app, &mut state, &mut actions, &f, &None, &layout);
+                grid(ui, app, &mut state, &mut actions, &f, &layout);
+            });
+        });
+        out.shapes
+            .iter()
+            .find_map(|cs| match &cs.shape {
+                egui::epaint::Shape::Text(t) if t.galley.job.text == label => Some(
+                    t.override_text_color
+                        .unwrap_or(t.galley.job.sections[0].format.color),
+                )
+                .map(|c| if c == Color32::PLACEHOLDER { t.fallback_color } else { c }),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("«{label}» non disegnato"))
+    };
+    let (red, purple, gray) = (g(Color32::RED), g(GHOST_PURPLE), Color32::from_gray(0x80));
+
+    // Visibile: conta solo il ghost.
+    assert_eq!(color(&app, 10.2, "Frontend"), purple);
+    // Tolto solo dal footer: grigio fermo, il dev resta porpora.
+    app.workers.set_hidden_in_footer(bob, true);
+    assert_eq!(color(&app, 20.2, "Frontend"), purple);
+    assert_eq!(color(&app, 20.2, "Bob|6"), gray);
+    // Archiviato: rosso su una fase, colore normale sull'altra.
+    app.workers.set_shown_in_find(bob, false);
+    assert_eq!(color(&app, 30.2, "Frontend"), red);
+    assert_eq!(color(&app, 30.2, "Bob|6"), red);
+    assert_eq!(color(&app, 30.2, "Bob|5"), gray, "settimana passata");
+    assert_eq!(color(&app, 30.2, "Casper|8"), purple);
+    assert_eq!(color(&app, 30.7, "Frontend"), dev_text_color(&app, dev));
+    assert_eq!(color(&app, 30.7, "Bob|6"), gray);
+    // Solo lavoro passato: il dev torna al porpora del ghost.
+    app.projects.reset_effort(proj, dev, now);
+    app.projects.add_effort(proj, dev, now, casper, Effort(8));
+    assert_eq!(color(&app, 40.2, "Frontend"), purple);
 }

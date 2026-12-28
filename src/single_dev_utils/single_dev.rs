@@ -178,6 +178,19 @@ impl SingleDev {
         })
     }
 
+    /// Come `has_worker_matching`, ma guarda solo le settimane da `from`
+    /// (compresa) in poi. Usato per i worker nascosti: il lavoro già fatto non
+    /// è un'anomalia, quello ancora da fare sì.
+    pub fn has_worker_matching_from<F: Fn(WorkerId) -> bool>(&self, from: WeekId, pred: F) -> bool {
+        self.weeks.iter().any(|(w, wk)| {
+            *w >= from
+                && wk
+                    .worker_id
+                    .iter()
+                    .any(|(id, e)| e.get_effort().0 > 0 && pred(*id))
+        })
+    }
+
     /// Settimane (ordinate) in cui almeno un worker con effort > 0 soddisfa
     /// `pred` (es. worker "ghost"). Usato per colorare di rosso le barre/linee
     /// di quei periodi negli export.
@@ -393,6 +406,19 @@ mod tests {
         // Nessun worker soddisfa il predicato → nessuna corrispondenza.
         assert!(!sd.has_worker_matching(|w| w == WorkerId(99)));
         assert!(sd.weeks_with_worker(|w| w == WorkerId(99)).is_empty());
+    }
+
+    #[test]
+    fn worker_matching_from_ignores_past_weeks_and_zero_effort() {
+        let mut sd = SingleDev::new();
+        let w = WorkerId(2);
+        sd.add(WeekId(7), w, Effort(5));
+        sd.add(WeekId(21), w, Effort(0));
+        assert!(sd.has_worker_matching_from(WeekId(7), |id| id == w), "settimana compresa");
+        assert!(!sd.has_worker_matching_from(WeekId(14), |id| id == w), "passato e 0 ore");
+        sd.add(WeekId(28), w, Effort(8));
+        assert!(sd.has_worker_matching_from(WeekId(14), |id| id == w));
+        assert!(!sd.has_worker_matching_from(WeekId(14), |id| id == WorkerId(3)));
     }
 
     #[test]

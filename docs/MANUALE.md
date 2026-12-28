@@ -1028,12 +1028,30 @@ sua nota; incollando testo esterno si incolla solo il testo.
 
 ### Colori del testo nelle celle
 - Worker **ghost**: **sempre porpora** (ha di fatto massimo ore 0 → qualsiasi
-  inserimento è un'anomalia); ha la precedenza su tutti gli altri colori. Il
+  inserimento è un'anomalia); ha la precedenza su tutti gli altri colori, tranne il
+  lampeggio rosso di un worker archiviato (qui sotto). Il
   porpora lo distingue dal rosso dei sovra-allocati. Vedi **Worker "ghost"** più
   sotto.
 - Worker **nascosto nel footer**: grigio.
+- Worker **archiviato** («Nascosto») con ore **dalla settimana corrente in poi**:
+  **lampeggia in rosso**. Vedi **Worker nascosto con lavoro ancora da fare** più
+  sotto.
 - Worker **in sovra-saturazione** (oltre il massimo ore della settimana): rosso.
 - Altrimenti: colore testo standard (adattato al tema chiaro/scuro).
+
+### Worker nascosto con lavoro ancora da fare
+Se un worker **archiviato** (spunta **Nascosto** in «Worker, dev e categorie…»,
+cioè **Footer** ed **Elenchi** entrambi spenti) ha ancora ore **dalla settimana
+corrente in poi**, quel lavoro va riassegnato. Per farlo notare:
+
+1. il **nome del dev lampeggia in rosso** (se nel dev c'è anche un ghost, il rosso
+   prevale sul porpora);
+2. **lampeggiano in rosso** anche le **celle** di quel worker, dalla settimana
+   corrente in poi.
+
+Le settimane passate restano grigie e ferme, e le celle a **0 ore** non contano.
+Un worker tolto **solo dal footer**, ma ancora negli elenchi, non lampeggia. Il
+segnale è solo a video: gli export PDF/SVG non cambiano.
 
 ### Worker "ghost"
 Un worker può essere marcato come **ghost**. Serve a segnalare un'assegnazione
@@ -1751,6 +1769,10 @@ Finestra che elenca **tutti** i worker (anche quelli nascosti nel footer o esclu
 dal filtro Ctrl+F), con ricerca per nome e tre spunte per ciascuno: **Footer**,
 **Elenchi** (vedi «Filtri» nel capitolo 3) e **Ghost**. È il modo sempre
 raggiungibile per associare/togliere il ghost. Vedi §8, «Worker "ghost"».
+
+Con **Footer** ed **Elenchi** entrambi spenti accanto al nome compare
+**«(nascosto)»**: è lo stesso stato della spunta **Nascosto** di **Aggiungi ▸
+Worker, dev e categorie…** (vedi §8, «Worker nascosto con lavoro ancora da fare»).
 
 ### Stato dei progetti (Filtri ▸ Stato progetti…)
 Finestra con tutti i progetti in ordine alfabetico e, accanto a ciascuno, una
@@ -2692,6 +2714,8 @@ l'errore e resta aperto, così le modifiche non vanno perse.
 - **Triangolo giallo**: presenza di una nota (cella, dev o worker/settimana).
 - **Triangolo azzurro (alto-sx) / rosso (basso-sx)** nel footer: ferie / malattia.
 - **Testo grigio** in cella: worker nascosto nel footer.
+- **Rosso lampeggiante** (nome del dev e celle): worker archiviato con ore dalla
+  settimana corrente in poi (vedi §8).
 - **Riquadro in basso a destra**: notifica (✔ riuscito, ℹ informazione,
   ⚠ avviso, ⛔ errore — vedi §17).
 - **Residuo del dev**: verde se è 0, rosso per ogni altro valore.

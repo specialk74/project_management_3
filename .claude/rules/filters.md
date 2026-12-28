@@ -86,7 +86,8 @@ paths:
   `Action::SetWorkerHiddenInFooter` → `Workers::set_hidden_in_footer` (scrive
   `hide_in_footer: None` quando visibile) ed **Elenchi** →
   `Action::SetWorkerShownInFind` → `Workers::set_shown_in_find`; entrambi
-  ritornano `bool` e marcano il file solo se cambiano),
+  ritornano `bool` e marcano il file solo se cambiano; «(nascosto)» in grigio accanto al nome se
+  `is_archived`, cioè entrambi spenti),
   Dev nei totali… (`dev_totals_window`, `UiState.show_dev_totals`: **tutti** i dev con
   spunta + Select All → `Action::SetDevHiddenInTotals` → `Devs::set_hidden_in_totals`;
   `Dev.hide_in_totals`, `#[serde(default, skip_serializing_if = "is_false")]`,
