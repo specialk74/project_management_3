@@ -474,7 +474,7 @@ struct MxHit {
 
 fn mx_hit(pos: egui::Pos2, x0: f32, n: usize, head_bottom: f32, rows: &[(f32, f32)]) -> MxHit {
     let rel = pos.x - x0 - MX_LABEL_W;
-    let col = (rel >= 0.0 && rel < n as f32 * MX_COL_W).then(|| (rel / MX_COL_W) as usize);
+    let col = (rel >= 0.0 && rel < n as f32 * MX_COL_W).then_some((rel / MX_COL_W) as usize);
     if pos.y < head_bottom {
         return MxHit { row: None, col };
     }

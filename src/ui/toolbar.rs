@@ -458,7 +458,7 @@ pub(crate) fn toolbar(
             ui.colored_label(col, label)
                 .on_hover_text(&state.current_file);
             ui.separator();
-            ui.weak(format!("v{}", env!("CARGO_PKG_VERSION")));
+            ui.weak(format!("v{}", crate::VERSION));
         });
     });
 }

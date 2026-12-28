@@ -36,6 +36,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
 9. ~~**A14, B11–B13**~~ ✅ fatto · ~~**E5**~~ ✅ fatto
 10. ~~**A15** — aggiornamento printpdf 0.13.0~~ ✅ fatto
 11. ~~**A16** — aggiornamento egui 0.38 (+ jiff 1.0)~~ ✅ fatto
+12. **A17** — aggiornamento printpdf 0.14.0 (da approvare)
 
 ---
 
@@ -189,6 +190,11 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
   nel dizionario Info e i prefissi casuali dei font/ID del documento, che
   cambiano a ogni generazione. Matrice, Torte ed Effort per worker non sono
   stati confrontati, ma usano lo stesso writer `pdf_document`.)_
+
+- [ ] **A17. Aggiornamento printpdf 0.13.4 → 0.14.0** (proposta del 2026-12-28, da
+  approvare), fuori dal range di `Cargo.toml`. Non ancora provato su una copia.
+  _Impatto: Basso · Rischio: da valutare._ **Da provare a mano dopo
+  l'applicazione**: un export per tipo, come per A15.
 
 - [x] **A16. Aggiornamento egui/eframe/egui_extras 0.37 → 0.38,
   egui_commonmark 0.26 → 0.27 e jiff 0.2.46 → 1.0.3** (proposta del
@@ -752,3 +758,16 @@ con il loro numero originale (M = `MIGLIORAMENTI.md`).
 - **2026-12-10** — **E5** applicata: `PjmApp::apply` divisa per area in
   `src/ui/apply.rs`. Build e clippy 0 warning, 492 test verdi (+1). Tutte le voci
   del report sono chiuse.
+- **2026-12-28** — `cargo update`: 72 voci del lock, fra cui egui/eframe/egui_extras
+  0.38.1 e printpdf 0.13.4 (minimi in `Cargo.toml` allineati per questi quattro),
+  azul-core/css/layout 0.0.24, rust-fontconfig 5.4.0. Fuori range: printpdf 0.14.0
+  (aggiunta **A17**, da approvare). `cargo audit`: **1 vulnerabilità** media nuova,
+  zbus 5.19.1 (RUSTSEC-2026-0724, corretta dalla 6.9.0): solo su Linux, indiretta
+  via accesskit/egui, si risolve quando egui la aggiorna; 5 avvisi «non più
+  mantenuto».
+- **2026-12-28** — Aggiunta la pipeline GitHub (`.github/workflows/ci.yml`,
+  `tools/version.sh`, `crate::VERSION`). Per farla passare: un avviso nuovo di clippy
+  1.101 in `matrix.rs` (`then` → `then_some`) e 3 test che fallivano solo
+  nell'ultima settimana dell'anno (clic a posizione fissa, finito sulla colonna di
+  confine d'anno; ora `second_week_x`). Clippy 0 warning per i tre sistemi, 492
+  test verdi su macOS.

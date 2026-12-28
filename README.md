@@ -31,7 +31,27 @@ export PDF in inglese.
 Il manuale d'uso completo è in [`docs/MANUALE.md`](docs/MANUALE.md) ed è
 consultabile anche dall'app: **Aiuto ▸ Manuale d'uso…**.
 
-## Requisiti
+## Scaricare il programma
+
+A ogni push su `main` GitHub pubblica una nuova versione nella pagina
+[Releases](https://github.com/specialk74/project_management_3/releases) (restano le
+ultime 5):
+
+| Sistema | File |
+|---|---|
+| macOS (Apple Silicon) | `project-management-<versione>-macos-arm64.tar.gz` |
+| Linux x86-64 (glibc 2.39+, es. Ubuntu 24.04) | `project-management-<versione>-linux-x86_64.tar.gz` |
+| Windows x86-64 | `project-management-<versione>-windows-x86_64.zip` |
+
+L'archivio contiene l'eseguibile `project_management_app_2`: va avviato dalla
+cartella che contiene `workers.ron`, oppure con il file dati come argomento. Non è
+firmato: su Windows SmartScreen chiede conferma, su macOS va sbloccato una volta con
+
+```bash
+xattr -d com.apple.quarantine project_management_app_2
+```
+
+## Requisiti per compilare
 
 - **Rust 1.96 o successivo** (edition 2024; lo richiede `parlance`, usata da egui 0.38).
 - macOS, Windows o Linux. Su Linux servono le librerie di sistema per finestre e
@@ -91,6 +111,15 @@ cargo audit                      # vulnerabilità note nelle dipendenze
 Build e `cargo clippy --all-targets` sono a **zero warning**: va mantenuto così.
 Il repository non è formattato con `rustfmt`, quindi non va lanciato un
 `cargo fmt` globale.
+
+### Pipeline e versioni
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) esegue clippy, test e build su
+macOS, Linux e Windows a ogni push; su `main`, se tutti e tre passano, pubblica la
+release. Il numero di versione cresce da solo, senza commit aggiuntivi:
+`tools/version.sh` prende la versione di `Cargo.toml` e somma i commit fatti da quando
+quella riga è cambiata (0.38.0, 0.38.1, …). Per passare a una nuova versione minore si
+cambia `version` in `Cargo.toml`. Le build locali mostrano la versione di `Cargo.toml`.
 
 ### Struttura
 

@@ -359,7 +359,7 @@ fn add_efforts_menu_item_opens_the_bulk_fill_on_the_clicked_week() {
     };
     let _ = frame(&mut state, None);
     // Seconda colonna, fascia in alto.
-    let strip = egui::pos2(origin.get().x + COL_W * 1.5, origin.get().y + 1.0);
+    let strip = egui::pos2(origin.get().x + second_week_x(&app), origin.get().y + 1.0);
     for ev in click_events(strip, egui::PointerButton::Secondary) {
         let _ = frame(&mut state, Some(ev));
     }
@@ -1174,6 +1174,18 @@ fn highlight_fixture() -> (App, WorkerId, i32) {
     (app, alice, week)
 }
 
+/// X, dal bordo della griglia, del centro della seconda settimana: non è
+/// sempre `COL_W * 1.5`, perché a fine dicembre fra la prima (quella corrente) e
+/// la seconda c'è la colonna gialla di confine d'anno.
+fn second_week_x(app: &App) -> f32 {
+    let cols = columns_vec(app, 0);
+    let idx = (0..cols.len())
+        .filter(|&i| matches!(cols[i], Col::Weeks(_)))
+        .nth(1)
+        .expect("almeno due settimane");
+    col_x_offset(&cols, idx, COL_W) + COL_W * 0.5
+}
+
 /// Col cursore sulla griglia si raccolgono la colonna e, sulle celle con
 /// un worker, il worker; con una cella in modifica vince quella.
 /// Griglia con un dev che lavora 8 h a settimana per 30 settimane (pianificato
@@ -1835,9 +1847,9 @@ fn manual_version_is_dynamic_and_toc_parses() {
         MANUAL_MD.contains("{{VERSION}}"),
         "il manuale deve usare il segnaposto {{{{VERSION}}}}"
     );
-    let manual = MANUAL_MD.replace("{{VERSION}}", env!("CARGO_PKG_VERSION"));
+    let manual = MANUAL_MD.replace("{{VERSION}}", crate::VERSION);
     assert!(!manual.contains("{{VERSION}}"));
-    assert!(manual.contains(env!("CARGO_PKG_VERSION")));
+    assert!(manual.contains(crate::VERSION));
 
     let sections = manual_sections(&manual);
     // Esattamente una sezione "## Indice", sostituita in-app dalla colonna.
@@ -5723,7 +5735,7 @@ fn auto_fill_menu_item_and_dialog_fill_up_to_the_planned_effort() {
             })
         };
         let _ = frame(state, None);
-        let strip = egui::pos2(origin.get().x + COL_W * 1.5, origin.get().y + 1.0);
+        let strip = egui::pos2(origin.get().x + second_week_x(app), origin.get().y + 1.0);
         for ev in click_events(strip, egui::PointerButton::Secondary) {
             let _ = frame(state, Some(ev));
         }
@@ -6350,7 +6362,7 @@ fn clear_effort_menu_item_asks_then_clears() {
         out
     };
     frame(&mut state, &mut actions, None);
-    let strip = egui::pos2(origin.get().x + COL_W * 1.5, origin.get().y + 1.0);
+    let strip = egui::pos2(origin.get().x + second_week_x(&app), origin.get().y + 1.0);
     for ev in click_events(strip, egui::PointerButton::Secondary) {
         frame(&mut state, &mut actions, Some(ev));
     }

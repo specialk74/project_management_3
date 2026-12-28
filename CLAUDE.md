@@ -14,7 +14,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > into the app via `include_str!` and shown by the in-app Help window
 > (**Aiuto ▸ Manuale d'uso…**). Keep it in sync when you change user-visible behavior.
 > The `{{VERSION}}` placeholder in the manual is substituted at runtime with
-> `CARGO_PKG_VERSION` (don't hardcode a version). The in-app TOC is **not** the
+> `crate::VERSION` (don't hardcode a version). The in-app TOC is **not** the
 > Markdown index (egui_commonmark can't follow `#anchor` links): `help_window`
 > rebuilds a clickable chapter list from the `## N.` headings (`chapter_title`) and
 > scrolls with `scroll_to_rect`, hiding the Markdown `## Indice` (`is_index_section`).
@@ -72,6 +72,19 @@ cargo test <test_name>
 The default data file is `workers.ron`, loaded from the working directory on
 startup; a different file can be passed as a CLI argument. **File ▸ Apri…** opens a
 native file-picker (via the `rfd` crate) filtered to `.ron` files.
+
+## CI and versions
+
+`.github/workflows/ci.yml`: on every push, clippy (`-D warnings`), tests and release build
+on macOS arm64, Linux and Windows x86-64; on `main` it then publishes a GitHub Release
+(last 5 kept). The version comes from `tools/version.sh`: `version` in `Cargo.toml` +
+commits since that line last changed. **Never bump the patch by hand**; change
+`version` only for a new minor/major. The number reaches the program through
+`PJM_VERSION`, read by `crate::VERSION` (`src/main.rs`, fallback `CARGO_PKG_VERSION`):
+always show `crate::VERSION`, never `env!("CARGO_PKG_VERSION")`.
+
+Tests must not depend on today's date: with `App::new()` the first column is the current
+week, so in late December the second one is the year boundary (use `second_week_x`).
 
 ## Code style
 

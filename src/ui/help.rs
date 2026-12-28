@@ -7,15 +7,14 @@ use super::*;
 /// `egui_commonmark`; una casella di ricerca filtra le sezioni (livello `##`).
 ///
 /// La versione mostrata nel manuale viene sostituita a runtime dal segnaposto
-/// `{{VERSION}}` con quella di `Cargo.toml`, così non resta mai indietro. Le
+/// `{{VERSION}}` con [`crate::VERSION`], così non resta mai indietro. Le
 /// ancore Markdown (`[cap](#…)`) non sono navigabili in `egui_commonmark`: per
 /// questo l'indice è ricostruito con veri pulsanti che usano `scroll_to_rect`.
 pub(crate) fn help_window(ctx: &egui::Context, state: &mut UiState) {
     if !state.show_help {
         return;
     }
-    // Versione sempre allineata a Cargo.toml.
-    let manual = MANUAL_MD.replace("{{VERSION}}", env!("CARGO_PKG_VERSION"));
+    let manual = MANUAL_MD.replace("{{VERSION}}", crate::VERSION);
     let sections = manual_sections(&manual);
 
     let mut open = true;

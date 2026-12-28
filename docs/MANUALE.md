@@ -51,6 +51,20 @@ Tutti i dati vivono in un unico file `.ron` (vedi §2 e §17).
 
 ## 2. Avvio e file dati
 
+### Scaricare il programma
+
+Le versioni pronte per macOS (Apple Silicon), Linux e Windows (x86-64) sono nella
+pagina [Releases](https://github.com/specialk74/project_management_3/releases) del
+progetto. Si estrae l'archivio e si avvia `project_management_app_2` dalla cartella che
+contiene `workers.ron`, oppure indicando il file dati come argomento.
+
+Il programma non è firmato: su Windows SmartScreen chiede conferma al primo avvio; su
+macOS va sbloccato una volta dal terminale:
+
+```bash
+xattr -d com.apple.quarantine project_management_app_2
+```
+
 ### Compilazione ed esecuzione
 
 ```bash

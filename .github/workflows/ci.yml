@@ -1,0 +1,184 @@
+# A ogni push: controlli (clippy, test) e build per macOS, Linux e Windows.
+# Ogni push su main è anche una versione (tools/version.sh: 0.38.5, 0.38.6, ...),
+# pubblicata come GitHub Release con i tre pacchetti da scaricare.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"] # non i tag
+  pull_request:
+  workflow_dispatch:
+
+# un push più nuovo sullo stesso branch rende inutile la run precedente
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  version:
+    name: Versione
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tools/version.sh conta i commit
+
+      - name: Versione
+        id: version
+        run: |
+          version=$(tools/version.sh)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "### Versione $version" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Note della release (commit dalla release precedente)
+        run: |
+          prev=$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)
+          mkdir -p dist
+          {
+            echo "Commit: $GITHUB_SHA"
+            echo
+            git log --no-merges --format='- %s (%h)' -n 50 ${prev:+"$prev..HEAD"}
+          } > dist/notes.md
+          cat dist/notes.md
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: note
+          path: dist/notes.md
+          retention-days: 14
+
+  build:
+    name: ${{ matrix.name }}
+    needs: version
+    strategy:
+      fail-fast: false # un sistema che fallisce non nasconde l'esito degli altri
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            target: aarch64-apple-darwin
+            package: macos-arm64
+          - name: Linux
+            os: ubuntu-24.04 # versione fissa: decide la glibc minima richiesta
+            target: x86_64-unknown-linux-gnu
+            package: linux-x86_64
+          - name: Windows
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            package: windows-x86_64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash # anche su Windows (Git Bash)
+    env:
+      # finisce dentro il programma (VERSION in src/main.rs)
+      PJM_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      # su Windows git convertirebbe i testi in CRLF, anche il manuale incluso nell'app
+      - name: Fine riga LF
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build
+        run: cargo build --locked --release --target ${{ matrix.target }}
+
+      - name: Pacchetto
+        env:
+          TARGET: ${{ matrix.target }}
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          bin=project_management_app_2
+          [ "$RUNNER_OS" = Windows ] && bin="$bin.exe"
+          pkg="project-management-$PJM_VERSION-$PACKAGE"
+          mkdir -p "dist/$pkg"
+          cp "target/$TARGET/release/$bin" assets/fonts/LICENSE-DejaVu.txt "dist/$pkg/"
+          # la versione deve essere dentro il programma
+          grep -aqF "$PJM_VERSION" "dist/$pkg/$bin"
+          cd dist
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a "$pkg.zip" "$pkg"
+          else
+            tar -czf "$pkg.tar.gz" "$pkg"
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pacchetto-${{ matrix.package }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Release
+    needs: [version, build] # solo se tutti e tre i sistemi sono passati
+    # solo main, dopo un push (o un avvio a mano), mai le pull request
+    if: >-
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Impronte SHA-256
+        run: |
+          cd dist
+          sha256sum *.tar.gz *.zip | tee SHA256SUMS
+
+      - name: GitHub Release v${{ needs.version.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$VERSION esiste già (pipeline rilanciata): niente da fare"
+            exit 0
+          fi
+          gh release create "v$VERSION" dist/*.tar.gz dist/*.zip dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Project Management $VERSION" \
+            --notes-file dist/notes.md
+
+      # ogni push crea una release: si tengono solo le ultime; le più vecchie, e i loro
+      # tag, vengono cancellate (i tag senza una release non si toccano).
+      - name: Tengo solo le ultime 5 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: 5
+        run: |
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --exclude-drafts \
+              --json tagName,createdAt --jq "sort_by(.createdAt) | reverse | .[$KEEP:] | .[].tagName" |
+          while read -r tag; do
+            echo "cancello $tag"
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          done

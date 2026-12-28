@@ -29,6 +29,13 @@ mod workers_utils;
 use app::{App, SAVE_PATH};
 use ui::PjmApp;
 
+/// Versione mostrata all'utente: `PJM_VERSION`, impostata dalla pipeline di
+/// GitHub con `tools/version.sh`; nelle build locali quella di `Cargo.toml`.
+pub const VERSION: &str = match option_env!("PJM_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
 fn main() -> eframe::Result<()> {
     let file_path = std::env::args()
         .nth(1)
@@ -51,7 +58,7 @@ fn main() -> eframe::Result<()> {
 
     let title = format!(
         "Project Management Effort Tracker v{}",
-        env!("CARGO_PKG_VERSION")
+        VERSION
     );
     #[cfg_attr(not(windows), allow(unused_mut))]
     let mut native_options = eframe::NativeOptions {

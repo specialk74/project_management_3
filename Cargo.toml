@@ -7,15 +7,15 @@ edition = "2024"
 ron = "0.12.3"
 serde = { version = "1.0.230", features = ["derive"] }
 rfd = "0.18.0"
-eframe = "0.38.0"
+eframe = "0.38.1"
 # Dipendenza diretta solo per l'opzione `monochrome_emoji_fonts` (stessa versione
 # di eframe, cargo unisce le opzioni): da egui 0.37 i font con simboli ed emoji
 # (NotoEmoji, emoji-icon-font) non sono più caricati di default e servono per le
 # icone dell'interfaccia (ℹ ⚠ ⛔ ✔ ⚑ ⚡ ⌘ 🔎 🗑).
-egui = { version = "0.38.0", features = ["monochrome_emoji_fonts"] }
-egui_extras = { version = "0.38.0", features = ["datepicker"] }
+egui = { version = "0.38.1", features = ["monochrome_emoji_fonts"] }
+egui_extras = { version = "0.38.1", features = ["datepicker"] }
 jiff = "1.1.1"
-printpdf = "0.13.1"
+printpdf = "0.13.4"
 # Già presente fra le dipendenze di egui (stessa versione): serve per misurare
 # la larghezza vera dei testi nel PDF della matrice (celle strette).
 ttf-parser = "0.25.1"
