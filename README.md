@@ -37,19 +37,13 @@ A ogni push su `main` che cambia il programma GitHub pubblica una nuova versione
 [Releases](https://github.com/specialk74/project_management_3/releases) (restano le
 ultime 5):
 
-| Sistema | File |
-|---|---|
-| macOS (Apple Silicon) | `project-management-<versione>-macos-arm64.tar.gz` |
-| Linux x86-64 (glibc 2.39+, es. Ubuntu 24.04) | `project-management-<versione>-linux-x86_64.tar.gz` |
-| Windows x86-64 | `project-management-<versione>-windows-x86_64.zip` |
+La versione pronta è solo per **Windows x86-64**:
+`project-management-<versione>-windows-x86_64.zip`. Su macOS e Linux il programma va
+compilato (vedi sotto).
 
-L'archivio contiene l'eseguibile `project_management_app_2`: va avviato dalla
+L'archivio contiene l'eseguibile `project_management_app_2.exe`: va avviato dalla
 cartella che contiene `workers.ron`, oppure con il file dati come argomento. Non è
-firmato: su Windows SmartScreen chiede conferma, su macOS va sbloccato una volta con
-
-```bash
-xattr -d com.apple.quarantine project_management_app_2
-```
+firmato: SmartScreen chiede conferma al primo avvio.
 
 ## Requisiti per compilare
 
@@ -115,7 +109,7 @@ Il repository non è formattato con `rustfmt`, quindi non va lanciato un
 ### Pipeline e versioni
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) esegue clippy, test e build su
-macOS, Linux e Windows a ogni push; su `main`, se tutti e tre passano, pubblica la
+Windows a ogni push; su `main`, se passano, pubblica la
 release. Se dall'ultima release sono cambiati solo file `.md` (manuale escluso, perché
 è dentro il programma) la release si salta (`tools/release-needed.sh`); per farla
 comunque si avvia la pipeline a mano. Il numero di versione cresce da solo, senza commit aggiuntivi:

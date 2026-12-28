@@ -76,7 +76,8 @@ native file-picker (via the `rfd` crate) filtered to `.ron` files.
 ## CI and versions
 
 `.github/workflows/ci.yml`: on every push, clippy (`-D warnings`), tests and release build
-on macOS arm64, Linux and Windows x86-64; on `main` it then publishes a GitHub Release
+on Windows x86-64 only (user's choice: macOS and Linux were dropped, so run clippy and
+tests locally on the Mac before a push); on `main` it then publishes a GitHub Release
 (last 5 kept), unless only `.md` files other than `docs/MANUALE.md` changed since the last
 release (`tools/release-needed.sh`; a manual run always releases). The version comes from `tools/version.sh`: `version` in `Cargo.toml` +
 commits since that line last changed. **Never bump the patch by hand**; change

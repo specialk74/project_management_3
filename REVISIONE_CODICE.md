@@ -795,3 +795,6 @@ con il loro numero originale (M = `MIGLIORAMENTI.md`).
   dalla settimana corrente in poi): il lampeggio del ghost è ora in `alarm_blink`,
   condiviso da nome del dev e celle. Nella finestra «Worker (visibilità e ghost)»
   i worker archiviati hanno «(nascosto)» accanto al nome. 498 test verdi, clippy pulito.
+- **2026-12-28** — Pipeline solo per Windows, su richiesta dell'utente: tolti macOS (GitHub
+  spesso non aveva Mac liberi e la release saltava) e Linux. Su questi sistemi il
+  programma si compila a mano; clippy e test su macOS restano quelli locali.
