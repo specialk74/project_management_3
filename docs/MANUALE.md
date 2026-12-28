@@ -65,6 +65,15 @@ macOS va sbloccato una volta dal terminale:
 xattr -d com.apple.quarantine project_management_app_2
 ```
 
+### Avviso di una nuova versione
+
+All'avvio, e poi ogni 12 ore, il programma chiede a GitHub qual è l'ultima versione
+pubblicata. Se è più recente di quella in uso compare una notifica e, in alto a destra
+accanto al numero di versione, resta il pulsante **Nuova versione X.Y.Z**, che apre la
+pagina da cui scaricarla. Il programma non scarica e non installa nulla da solo, e non
+invia dati a GitHub. Senza rete non compare niente. Il controllo c'è solo nelle versioni
+scaricate da GitHub, non in quelle compilate a mano.
+
 ### Compilazione ed esecuzione
 
 ```bash
@@ -2606,7 +2615,7 @@ export non scritto, `git push` fallito). Ogni notifica ha un'icona per gravità:
 | Icona | Significato | Durata |
 |---|---|---|
 | ✔ | Operazione riuscita (file salvato, PDF/SVG/minuta scritti) | pochi secondi |
-| ℹ | Informazione (il file è stato aggiornato o unito da un collega) | ~10 secondi |
+| ℹ | Informazione (il file è stato aggiornato o unito da un collega, c'è una nuova versione) | ~10 secondi |
 | ⚠ | Niente da fare (es. «Nessun progetto visibile: PDF non creato») | ~15 secondi |
 | ⛔ | **Errore** | **resta finché non la chiudi** con ✖ |
 

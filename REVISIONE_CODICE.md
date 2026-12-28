@@ -20,7 +20,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
 | Righe Rust | ~28.000 | ~53.000 |
 | Warning `cargo build` | 82 | **0** |
 | Warning `cargo clippy` | ~135 | **0** (anche sui test) |
-| Test | 275 verdi | 492 verdi |
+| Test | 275 verdi | 495 verdi |
 
 ## Ordine consigliato
 
@@ -36,7 +36,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
 9. ~~**A14, B11–B13**~~ ✅ fatto · ~~**E5**~~ ✅ fatto
 10. ~~**A15** — aggiornamento printpdf 0.13.0~~ ✅ fatto
 11. ~~**A16** — aggiornamento egui 0.38 (+ jiff 1.0)~~ ✅ fatto
-12. **A17** — aggiornamento printpdf 0.14.0 (applicata, in attesa della prova a mano)
+12. ~~**A17** — aggiornamento printpdf 0.14.0~~ ✅ fatto
 
 ---
 
@@ -191,7 +191,7 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
   cambiano a ogni generazione. Matrice, Torte ed Effort per worker non sono
   stati confrontati, ma usano lo stesso writer `pdf_document`.)_
 
-- [ ] **A17. Aggiornamento printpdf 0.13.4 → 0.14.0** (proposta del 2026-12-28),
+- [x] **A17. Aggiornamento printpdf 0.13.4 → 0.14.0** (proposta del 2026-12-28),
   fuori dal range di `Cargo.toml`. _Impatto: Basso · Rischio: Basso._ **Da provare a
   mano**: un export per tipo, come per A15.
   _(approvata e applicata il 2026-12-28: `printpdf = "0.14.0"`, con lopdf 0.48.0; via
@@ -200,8 +200,8 @@ Legenda impatto/rischio: **Alto** / **Medio** / **Basso** / **Nullo**.
   **Confronto dei PDF** generati dal `workers.ron` vero con 0.13.1, 0.13.4 e 0.14.0:
   Gantt, Andamento, Report, Matrice, Torte, Effort per worker e Domanda e capacità
   (215 pagine) hanno la stessa dimensione e lo stesso contenuto, a parte gli
-  identificativi casuali dei font. Build e clippy 0 warning, 492 test verdi. Da
-  spuntare dopo la prova a mano.)_
+  identificativi casuali dei font. Build e clippy 0 warning, 492 test verdi. Prova a
+  mano dell'utente superata.)_
 
 - [x] **A16. Aggiornamento egui/eframe/egui_extras 0.37 → 0.38,
   egui_commonmark 0.26 → 0.27 e jiff 0.2.46 → 1.0.3** (proposta del
@@ -789,3 +789,5 @@ con il loro numero originale (M = `MIGLIORAMENTI.md`).
   in `app.rs` (`old_week_color_field_is_ignored`,
   `priorities_default_round_trip_usage_and_validate`): cercavano `\n`, ma lì `ron` va
   a capo con `\r\n`. Corretti i test; il formato del file non cambia.
+- **2026-12-28** — Chiusa **A17**: prova a mano dell'utente superata. Pipeline verde sui
+  tre sistemi, prima release pubblicata (0.38.6).

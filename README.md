@@ -33,7 +33,7 @@ consultabile anche dall'app: **Aiuto ▸ Manuale d'uso…**.
 
 ## Scaricare il programma
 
-A ogni push su `main` GitHub pubblica una nuova versione nella pagina
+A ogni push su `main` che cambia il programma GitHub pubblica una nuova versione nella pagina
 [Releases](https://github.com/specialk74/project_management_3/releases) (restano le
 ultime 5):
 
@@ -116,7 +116,9 @@ Il repository non è formattato con `rustfmt`, quindi non va lanciato un
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) esegue clippy, test e build su
 macOS, Linux e Windows a ogni push; su `main`, se tutti e tre passano, pubblica la
-release. Il numero di versione cresce da solo, senza commit aggiuntivi:
+release. Se dall'ultima release sono cambiati solo file `.md` (manuale escluso, perché
+è dentro il programma) la release si salta (`tools/release-needed.sh`); per farla
+comunque si avvia la pipeline a mano. Il numero di versione cresce da solo, senza commit aggiuntivi:
 `tools/version.sh` prende la versione di `Cargo.toml` e somma i commit fatti da quando
 quella riga è cambiata (0.38.0, 0.38.1, …). Per passare a una nuova versione minore si
 cambia `version` in `Cargo.toml`. Le build locali mostrano la versione di `Cargo.toml`.

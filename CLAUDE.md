@@ -77,11 +77,17 @@ native file-picker (via the `rfd` crate) filtered to `.ron` files.
 
 `.github/workflows/ci.yml`: on every push, clippy (`-D warnings`), tests and release build
 on macOS arm64, Linux and Windows x86-64; on `main` it then publishes a GitHub Release
-(last 5 kept). The version comes from `tools/version.sh`: `version` in `Cargo.toml` +
+(last 5 kept), unless only `.md` files other than `docs/MANUALE.md` changed since the last
+release (`tools/release-needed.sh`; a manual run always releases). The version comes from `tools/version.sh`: `version` in `Cargo.toml` +
 commits since that line last changed. **Never bump the patch by hand**; change
 `version` only for a new minor/major. The number reaches the program through
 `PJM_VERSION`, read by `crate::VERSION` (`src/main.rs`, fallback `CARGO_PKG_VERSION`):
 always show `crate::VERSION`, never `env!("CARGO_PKG_VERSION")`.
+
+`src/update_check.rs`: a background thread (startup, then every 12 h) reads the redirect
+of `releases/latest` with `curl` and, if newer than `crate::VERSION`, `poll_new_version`
+shows a toast once and the «Nuova versione» button in the toolbar. Off in local builds
+(no `PJM_VERSION`). Real-network test: `cargo test latest_release -- --ignored`.
 
 Tests must not depend on today's date: with `App::new()` the first column is the current
 week, so in late December the second one is the year boundary (use `second_week_x`).

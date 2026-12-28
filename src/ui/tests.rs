@@ -6685,3 +6685,40 @@ fn every_action_is_handled_by_its_area() {
     }
     assert_eq!(sent, handled);
 }
+
+/// Una versione più recente: notifica una volta sola, poi il pulsante nella
+/// barra, che apre la pagina delle release.
+#[test]
+fn new_version_is_announced_once_and_its_button_opens_the_page() {
+    let app = App::new();
+    let ctx = egui::Context::default();
+    let mut state = UiState::default();
+    let frame = |state: &mut UiState, ev: Option<egui::Event>| {
+        let mut input = egui::RawInput { screen_rect: Some(screen(1024.0, 768.0)), ..Default::default() };
+        input.events.extend(ev);
+        ctx.run_ui_test(input, |ui| {
+            egui::Panel::top("t").show(ui, |ui| toolbar(ui, &app, state, &mut Vec::new()));
+        })
+    };
+    let _ = frame(&mut state, None);
+    assert!(!drawn_texts(&frame(&mut state, None)).iter().any(|t| t.starts_with("Nuova versione")));
+
+    state.announce_new_version("99.0.0".into());
+    state.announce_new_version("99.0.0".into());
+    assert_eq!(state.toasts.len(), 1);
+    state.toasts.clear();
+    state.announce_new_version("99.0.0".into());
+    assert!(state.toasts.is_empty(), "già segnalata");
+
+    let _ = frame(&mut state, None);
+    let pos = text_pos(&frame(&mut state, None), "Nuova versione 99.0.0").expect("pulsante");
+    let mut opened = Vec::new();
+    for ev in click_events(pos, egui::PointerButton::Primary) {
+        for c in frame(&mut state, Some(ev)).platform_output.commands {
+            if let egui::OutputCommand::OpenUrl(o) = c {
+                opened.push(o.url);
+            }
+        }
+    }
+    assert_eq!(opened, [crate::update_check::LATEST_URL]);
+}

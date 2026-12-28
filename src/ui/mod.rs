@@ -1382,6 +1382,8 @@ pub struct UiState {
     // ── Rilevamento modifiche esterne al file condiviso (es. OneDrive) ──
     // Snapshot RON dell'ultimo stato noto su disco (antenato comune per il merge).
     base_ron: String,
+    /// Versione più recente di questa trovata su GitHub (`update_check`).
+    new_version: Option<String>,
     // mtime dell'ultimo stato di disco osservato; None finché non inizializzato.
     file_mtime: Option<std::time::SystemTime>,
     // conflitto in sospeso in attesa di scelta utente.
@@ -1779,6 +1781,18 @@ impl UiState {
         while self.toasts.len() > MAX_TOASTS {
             self.toasts.remove(0);
         }
+    }
+
+    /// Segnala una versione più recente, una volta sola per versione.
+    pub(crate) fn announce_new_version(&mut self, v: String) {
+        if self.new_version.as_ref() == Some(&v) {
+            return;
+        }
+        self.toast_info(format!(
+            "È disponibile la versione {v} (in uso: {}). Per scaricarla: pulsante in alto a destra.",
+            crate::VERSION
+        ));
+        self.new_version = Some(v);
     }
 
     /// Errore: resta finché non lo si chiude.
@@ -2374,6 +2388,8 @@ impl PjmApp {
         };
         me.write_missing_settings(&missing_settings);
         me.reset_undo();
+        let ctx = cc.egui_ctx.clone();
+        crate::update_check::start(move || ctx.request_repaint());
         me
     }
 
@@ -2857,6 +2873,7 @@ impl eframe::App for PjmApp {
 
         let ctx = ui.ctx().clone();
         self.poll_background_errors();
+        self.poll_new_version();
         self.check_external_change(&ctx);
         self.conflict_window(&ctx);
         self.maybe_autosave(&ctx);
@@ -3130,6 +3147,14 @@ impl PjmApp {
     fn poll_background_errors(&mut self) {
         if let Some(msg) = crate::git_autosync::take_error() {
             self.ui.toast_error(msg);
+        }
+    }
+
+    /// Versione più recente su GitHub: una notifica la prima volta, poi resta il
+    /// pulsante accanto al numero di versione (`toolbar`).
+    fn poll_new_version(&mut self) {
+        if let Some(v) = crate::update_check::take_newer() {
+            self.ui.announce_new_version(v);
         }
     }
 

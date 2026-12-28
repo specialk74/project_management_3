@@ -1,6 +1,7 @@
 # A ogni push: controlli (clippy, test) e build per macOS, Linux e Windows.
 # Ogni push su main è anche una versione (tools/version.sh: 0.38.5, 0.38.6, ...),
-# pubblicata come GitHub Release con i tre pacchetti da scaricare.
+# pubblicata come GitHub Release con i tre pacchetti da scaricare; niente release se
+# dall'ultima sono cambiati solo file .md, manuale escluso (tools/release-needed.sh).
 
 name: CI
 
@@ -27,6 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.release.outputs.needed }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,6 +40,17 @@ jobs:
           version=$(tools/version.sh)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "### Versione $version" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Serve una release?
+        id: release
+        run: |
+          needed=$(tools/release-needed.sh)
+          # avviata a mano: la release si fa comunque
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then needed=true; fi
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+          if [ "$needed" = false ]; then
+            echo "Solo documentazione dall'ultima release: niente release" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Note della release (commit dalla release precedente)
         run: |
@@ -151,6 +164,7 @@ jobs:
     if: >-
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
       && github.ref == 'refs/heads/main'
+      && needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write

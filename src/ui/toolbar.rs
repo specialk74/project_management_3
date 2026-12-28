@@ -459,6 +459,12 @@ pub(crate) fn toolbar(
                 .on_hover_text(&state.current_file);
             ui.separator();
             ui.weak(format!("v{}", crate::VERSION));
+            if let Some(v) = &state.new_version {
+                let label = egui::RichText::new(format!("Nuova versione {v}")).color(warn_amber());
+                if ui.button(label).on_hover_text("Apre la pagina da cui scaricarla").clicked() {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(crate::update_check::LATEST_URL));
+                }
+            }
         });
     });
 }

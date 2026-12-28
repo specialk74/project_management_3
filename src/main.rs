@@ -21,6 +21,7 @@ mod sync_merge;
 mod ui;
 mod ui_style;
 mod undo_diff;
+mod update_check;
 mod worker_effort;
 mod worker_matrix;
 mod worker_pies;

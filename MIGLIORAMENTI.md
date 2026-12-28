@@ -263,6 +263,7 @@ Le voci #15–#18 sono state spostate in [`REVISIONE_CODICE.md`](REVISIONE_CODIC
 
 ## F. Piattaforma & compatibilità
 
+- [x] **63. Avviso di una nuova versione** — all'avvio e ogni 12 ore il programma controlla l'ultima release su GitHub; se è più recente mostra una notifica e il pulsante «Nuova versione X.Y.Z» accanto al numero di versione, che apre la pagina da cui scaricarla. Non scarica né installa nulla; solo nelle versioni pubblicate, non nelle build locali. _(fatto 2026-12-28, `src/update_check.rs`, con `curl`: nessuna dipendenza nuova)_
 - [x] **28. Scorrere trascinando col mouse, ovunque** — tasto premuto e trascina, in orizzontale e verticale, su griglia, saturazione, matrice, manuale, filtri e dialog. _(fatto 2026-10-24: con egui 0.37 il trascinamento funzionava solo sui touch screen; ripristinato su tutte le aree di scorrimento)_
 - [x] **29. Niente scatti su Windows con due schede grafiche** — su un portatile con NVIDIA RTX 2000 Ada + integrata lo scroll col trascinamento scattava. _(fatto 2026-10-24: su Windows si usa di default la GPU a basso consumo; la variabile `WGPU_POWER_PREF` resta prioritaria, vedi README)_
 - [x] **30. Icone sempre visibili** — simboli di toast e milestone (ℹ ⚠ ⛔ ✔ ⚑ ⚡), ⌘, 🔎, 🗑 e il pulsante di chiusura. _(fatto 2026-10-24: con egui 0.37 servono i font dei simboli, ora attivati; «✕» non era mai stato disegnabile e mostrava un quadratino → «✖». Un test controlla che ogni simbolo dell'interfaccia sia disegnabile)_
