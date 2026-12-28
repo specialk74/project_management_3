@@ -849,7 +849,8 @@ mod tests {
     /// carica lo stesso, senza segnalazioni.
     #[test]
     fn old_week_color_field_is_ignored() {
-        let ron = App::new().to_ron_string();
+        // Su Windows `ron` va a capo con `\r\n`.
+        let ron = App::new().to_ron_string().replace("\r\n", "\n");
         assert!(!ron.contains("week_color"), "non più scritto");
         let old = ron.replacen("(\n", "(\n    week_color: \"#CCFF00\",\n", 1);
         assert!(old.contains("week_color"), "{}", &old[..80.min(old.len())]);
@@ -866,7 +867,8 @@ mod tests {
         let names = |app: &App| app.priorities.list().into_iter().map(|(_, n)| n).collect::<Vec<_>>();
         let mut app = App::new();
         assert_eq!(names(&app), ["Must", "Should", "Could"]);
-        let ron = app.to_ron_string();
+        // Su Windows `ron` va a capo con `\r\n`.
+        let ron = app.to_ron_string().replace("\r\n", "\n");
         let start = ron.find("    priorities: (").expect("campo priorities");
         let end = start + ron[start..].find("\n    ),\n").unwrap() + "\n    ),\n".len();
         let old = format!("{}{}", &ron[..start], &ron[end..]);

@@ -785,3 +785,7 @@ con il loro numero originale (M = `MIGLIORAMENTI.md`).
   test. Corretto `toasts_layer_draws_and_expires`, che sottraeva un'ora a
   `Instant::now()` (su Windows va in panico se la macchina è accesa da meno). I test
   falliti ora compaiono nelle annotazioni della pipeline.
+- **2026-12-28** — Seconda esecuzione della pipeline: su Windows restavano 2 test rossi
+  in `app.rs` (`old_week_color_field_is_ignored`,
+  `priorities_default_round_trip_usage_and_validate`): cercavano `\n`, ma lì `ron` va
+  a capo con `\r\n`. Corretti i test; il formato del file non cambia.
